@@ -1,6 +1,7 @@
 # Launch Card
 
 Embeddable card that shows upcoming Crafter Station launches on Product Hunt. The full plan lives in [plan.md](plan.md).
+<a href="https://launchcard.crafter.run/go/02qpH1cEWZSkjtVz"><img src="https://launchcard.crafter.run/card/02qpH1cEWZSkjtVz.png" width="480" alt="Crafter Station launch" /></a>
 
 ## Development
 
