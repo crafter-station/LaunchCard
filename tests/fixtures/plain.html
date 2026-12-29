@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Launch Card - Plain HTML Fixture</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        max-width: 780px;
+        margin: 24px auto;
+        padding: 0 16px;
+        display: grid;
+        gap: 24px;
+      }
+      .slot-vertical {
+        max-width: 340px;
+      }
+    </style>
+    <script type="module" async src="/v1.js"></script>
+  </head>
+  <body>
+    <h1>Plain HTML Fixture</h1>
+    <div class="slot-vertical">
+      <crafter-launch id="card-vertical" placement="PetdexVertical01" lang="es"></crafter-launch>
+    </div>
+    <crafter-launch id="card-horizontal" placement="PetdexHorizont02" lang="en"></crafter-launch>
+    <crafter-launch id="card-bar" placement="PetdexBarRecap03" lang="es"></crafter-launch>
+    <crafter-launch id="card-floating" placement="PetdexFloating04" lang="en"></crafter-launch>
+  </body>
+</html>
