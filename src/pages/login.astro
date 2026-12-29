@@ -1,0 +1,82 @@
+---
+import BaseLayout from "@/layouts/base-layout.astro";
+import { auth, getMember } from "@/lib/auth";
+
+const providers = [
+  { id: "google", label: "Google", icon: "icon-[simple-icons--google]" },
+  { id: "github", label: "GitHub", icon: "icon-[simple-icons--github]" },
+] as const;
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const provider = providers.find(({ id }) => id === form.get("provider"));
+  if (!provider) return new Response(null, { status: 400 });
+
+  try {
+    const { headers, response } = await auth.api.signInSocial({
+      body: { provider: provider.id, callbackURL: "/dashboard" },
+      headers: Astro.request.headers,
+      returnHeaders: true,
+    });
+    if (!response.url) throw new Error(`Missing ${provider.id} sign-in URL`);
+    headers.set("Location", response.url);
+    return new Response(null, { status: 303, headers });
+  } catch (cause) {
+    console.error("Sign-in could not start", cause);
+    return Astro.redirect("/login?error=unavailable", 303);
+  }
+}
+
+if (await getMember(Astro.request.headers)) return Astro.redirect("/dashboard");
+
+const error = Astro.url.searchParams.get("error");
+const message =
+  error === "not_in_core_team"
+    ? "Tu correo no está en la lista del Core team. Pide a un miembro que te agregue."
+    : "No se pudo iniciar sesión. Revisa que tu cuenta tenga acceso e inténtalo de nuevo.";
+---
+
+<BaseLayout title="Iniciar sesión">
+  <main class="grid min-h-dvh place-items-center p-6">
+    <div class="w-full max-w-80">
+      <img
+        class="mx-auto"
+        src="/brand/logo-stacked-dark.svg"
+        alt="Crafter Station"
+        width="140"
+        height="48"
+      >
+      <h1 class="mt-10 text-center font-semibold text-2xl tracking-tight">
+        Launch Card
+      </h1>
+      <p class="mt-2 text-center text-muted-foreground text-sm">
+        Acceso exclusivo para el Core team
+      </p>
+      {
+        error && (
+          <p
+            role="alert"
+            class="mt-6 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-destructive text-sm"
+          >
+            {message}
+          </p>
+        )
+      }
+      <form method="post" class="mt-8 grid gap-3">
+        {
+          providers.map(({ id, label, icon }) => (
+            <button
+              type="submit"
+              name="provider"
+              value={id}
+              class="flex h-10 cursor-pointer items-center justify-center gap-2 rounded-md border bg-card font-medium text-sm transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+            >
+              <span class:list={[icon, "size-4"]} aria-hidden="true" />
+              Continuar con {label}
+            </button>
+          ))
+        }
+      </form>
+    </div>
+  </main>
+</BaseLayout>
