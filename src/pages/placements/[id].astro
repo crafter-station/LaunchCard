@@ -22,17 +22,22 @@ const [placement, launches, settings] = await Promise.all([
 ]);
 if (!isNew && !placement) return new Response("No encontrado", { status: 404 });
 
+const requestedId = isNew ? Astro.url.searchParams.get("product") : null;
+const preselected = launches.some((launch) => launch.id === requestedId)
+  ? requestedId
+  : null;
+
 const initial: PlacementDraft = {
   id: placement?.id ?? null,
   publicKey: placement?.publicKey ?? null,
   name: placement?.name ?? "",
   url: placement?.url ?? "",
   kind: placement?.kind ?? "web",
-  mode: placement?.mode ?? "auto",
+  mode: placement?.mode ?? (preselected ? "selected" : "auto"),
   locale: placement?.locale ?? "",
   isActive: placement?.isActive ?? true,
   showBrand: placement?.showBrand ?? true,
-  launchIds: placement?.launchIds ?? [],
+  launchIds: placement?.launchIds ?? (preselected ? [preselected] : []),
   style: { ...DEFAULT_CARD_STYLE, ...placement?.style },
 };
 const today = productHuntDay(new Date());
@@ -41,6 +46,7 @@ const upcoming = launches
     ({
       id,
       name,
+      status,
       launchAt,
       accentColor,
       logoUrl,
@@ -50,6 +56,7 @@ const upcoming = launches
     }) => ({
       id,
       name,
+      isPublished: status === "published",
       day: productHuntDay(launchAt),
       accentColor,
       logoUrl,
@@ -62,7 +69,7 @@ const upcoming = launches
 const { teaserDays, liveHours, recapHours, brandName } = settings;
 ---
 
-<PanelLayout title={placement?.name ?? "Agregar web o app"} hideHeading>
+<PanelLayout title={placement?.name ?? "Nueva card"} hideHeading>
   <PlacementEditor
     client:load
     {initial}

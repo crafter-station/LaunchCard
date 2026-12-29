@@ -10,17 +10,17 @@ const kinds = { web: "Web", readme: "README", desktop: "Escritorio" };
 ---
 
 <PanelLayout
-  title="Webs y apps"
-  description="Los lugares donde se ve la card y el diseño de cada uno."
+  title="Cards"
+  description="Cada card anuncia tus productos en una web o app."
 >
   <a slot="actions" href="/placements/new" class={buttonVariants()}>
-    Agregar web o app
+    Nueva card
   </a>
   <HowItWorks current={2} />
   {
     placements.length === 0 ? (
       <p class="rounded-lg border border-dashed p-8 text-center text-muted-foreground text-sm">
-        Aún no hay ninguna. Agrega Petdex para obtener su código.
+        Aún no hay cards. Crea la primera para obtener su código.
       </p>
     ) : (
       <ul class="divide-y rounded-lg border bg-card">

@@ -669,14 +669,17 @@ export function LaunchEditor({
                       Míralo en cada diseño
                     </h3>
                     <p className="mt-0.5 text-muted-foreground text-xs">
-                      Aquí solo pruebas. El diseño de cada web se guarda en{" "}
-                      <a
-                        href="/placements"
-                        className="text-foreground underline underline-offset-4"
-                      >
-                        Webs y apps
-                      </a>
-                      .
+                      Aquí solo pruebas.{" "}
+                      {draft.id ? (
+                        <a
+                          href={`/placements/new?product=${draft.id}`}
+                          className="text-foreground underline underline-offset-4"
+                        >
+                          Crear una card con este producto
+                        </a>
+                      ) : (
+                        "Al guardar, podrás crear su card."
+                      )}
                     </p>
                   </div>
                   <Segmented

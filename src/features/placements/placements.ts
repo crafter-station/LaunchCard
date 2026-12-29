@@ -118,7 +118,7 @@ export async function savePlacement(
         .insert(placements)
         .values({ ...values, publicKey: createPlacementKey() })
         .returning({ id: placements.id });
-  if (!saved) throw new PlacementError("Esa web o app ya no existe.");
+  if (!saved) throw new PlacementError("Esa card ya no existe.");
 
   await db
     .delete(placementLaunches)

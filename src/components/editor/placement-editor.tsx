@@ -9,6 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import { readmeCode, widgetCode } from "@/features/placements/embed-code";
 import { ColorPicker } from "./color-picker";
 import { EditorField, EditorSection, Segmented } from "./controls";
+import { type LaunchChoice, LaunchChoices } from "./launch-choices";
 import { PreviewPanel } from "./preview-panel";
 import {
   buildPreview,
@@ -42,7 +43,7 @@ export interface PlacementDraft {
 
 interface Props {
   initial: PlacementDraft;
-  launches: (PreviewLaunch & { id: string })[];
+  launches: LaunchChoice[];
   settings: PreviewSettings;
   origin: string;
 }
@@ -100,6 +101,23 @@ export function PlacementEditor({
       ...current,
       style: { ...current.style, ...patch },
     }));
+
+  const missingLaunch =
+    draft.mode === "selected" && draft.launchIds.length === 0;
+  const hasUnpublished = launches.some(
+    ({ id, isPublished }) =>
+      !isPublished && (draft.mode === "auto" || draft.launchIds.includes(id)),
+  );
+  const toggleLaunch = (id: string) =>
+    update({
+      mode: "selected",
+      launchIds:
+        draft.mode === "auto"
+          ? [id]
+          : draft.launchIds.includes(id)
+            ? draft.launchIds.filter((item) => item !== id)
+            : [...draft.launchIds, id],
+    });
 
   const { style } = draft;
   const payload = useMemo(() => {
@@ -166,17 +184,17 @@ export function PlacementEditor({
               aria-hidden="true"
               className="icon-[lucide--arrow-left] size-4"
             />
-            Webs y apps
+            Cards
           </a>
           <h1 className="font-semibold text-2xl tracking-tight">
-            {draft.name || "Agregar web o app"}
+            {draft.name || "Nueva card"}
           </h1>
         </div>
         <div className="flex items-center gap-4">
           <span className="text-muted-foreground text-sm" role="status">
             {busy ? "Guardando…" : dirty ? "Cambios sin guardar" : ""}
           </span>
-          <Button type="submit" disabled={busy || !dirty}>
+          <Button type="submit" disabled={busy || !dirty || missingLaunch}>
             {draft.id ? "Guardar" : "Guardar y obtener código"}
           </Button>
         </div>
@@ -215,18 +233,56 @@ export function PlacementEditor({
               </div>
             </EditorSection>
           )}
-          <EditorSection icon="icon-[lucide--globe]" title="Web o app">
-            <EditorField label="Nombre" htmlFor="name">
+          <EditorSection
+            icon="icon-[lucide--rocket]"
+            title="1. Elige qué productos anuncia"
+            description="Son los que ya creaste en Productos."
+          >
+            <Segmented
+              label="Productos de la card"
+              value={draft.mode}
+              choices={[
+                { value: "auto", label: "Todos, según su fecha" },
+                { value: "selected", label: "Solo los que elija" },
+              ]}
+              onChange={(mode) => update({ mode })}
+            />
+            <LaunchChoices
+              launches={launches}
+              chosenIds={
+                draft.mode === "auto"
+                  ? launches.map(({ id }) => id)
+                  : draft.launchIds
+              }
+              onToggle={toggleLaunch}
+            />
+            <p className="text-muted-foreground text-xs" role="status">
+              {missingLaunch
+                ? "Elige al menos un producto."
+                : draft.mode === "auto"
+                  ? "La card cambia sola al siguiente producto. Toca uno para mostrar solo ese."
+                  : "La card muestra solo los productos marcados."}
+              {hasUnpublished &&
+                " Los que dicen “Sin publicar” saldrán cuando los publiques."}
+            </p>
+          </EditorSection>
+
+          <EditorSection
+            icon="icon-[lucide--globe]"
+            title="2. ¿Dónde la vas a pegar?"
+            description="La web que mostrará el anuncio. No es el producto anunciado."
+          >
+            <EditorField label="Nombre de esa web o app" htmlFor="name">
               <Input
                 id="name"
                 required
                 maxLength={60}
-                placeholder="Petdex"
+                placeholder="Por ejemplo, Petdex"
                 value={draft.name}
                 onChange={({ target }) => update({ name: target.value })}
               />
             </EditorField>
-            <EditorField label="Dónde se mostrará">
+            <EditorField label="Tipo">
               <Segmented
                 label="Tipo"
                 value={draft.kind}
@@ -270,64 +326,15 @@ export function PlacementEditor({
             </EditorField>
             <Toggle
               id="isActive"
-              label="Mostrar la card en esta web o app"
+              label="Card activa"
               checked={draft.isActive}
               onChange={(isActive) => update({ isActive })}
             />
           </EditorSection>
 
           <EditorSection
-            icon="icon-[lucide--rocket]"
-            title="Productos que muestra"
-            description="Los nuevos entran solos, salvo que elijas cuáles."
-          >
-            <Segmented
-              label="Modo"
-              value={draft.mode}
-              choices={[
-                { value: "auto", label: "Todos" },
-                { value: "selected", label: "Solo algunos" },
-              ]}
-              onChange={(mode) => update({ mode })}
-            />
-            {draft.mode === "selected" && (
-              <div className="flex flex-wrap gap-2">
-                {launches.map(({ id, name }) => {
-                  const chosen = draft.launchIds.includes(id);
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      aria-pressed={chosen}
-                      onClick={() =>
-                        update({
-                          launchIds: chosen
-                            ? draft.launchIds.filter((item) => item !== id)
-                            : [...draft.launchIds, id],
-                        })
-                      }
-                      className="flex h-9 cursor-pointer items-center gap-2 rounded-full border px-4 text-muted-foreground text-sm hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-pressed:border-foreground aria-pressed:text-foreground"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={`size-3.5 ${chosen ? "icon-[lucide--check]" : "icon-[lucide--plus]"}`}
-                      />
-                      {name}
-                    </button>
-                  );
-                })}
-                {launches.length === 0 && (
-                  <p className="text-muted-foreground text-sm">
-                    Todavía no hay productos próximos.
-                  </p>
-                )}
-              </div>
-            )}
-          </EditorSection>
-
-          <EditorSection
             icon="icon-[lucide--palette]"
-            title="Diseño"
+            title="3. Elige el diseño"
             description="Mira el resultado a la derecha mientras pruebas."
           >
             <EditorField label="Formato">

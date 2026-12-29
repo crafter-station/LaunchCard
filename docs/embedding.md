@@ -156,7 +156,8 @@ If your website enforces a strict `Content-Security-Policy` header, add the foll
 | --- | --- | --- |
 | `script-src` | `https://launchcard.crafter.run` | Loads `/v1.js` as a cross-origin ES module (`Access-Control-Allow-Origin: *`). |
 | `connect-src` | `https://launchcard.crafter.run` | Fetches `/api/v1/placements/:key` and sends sampled impressions to `/api/v1/events`. |
-| `img-src` | `https://launchcard.crafter.run https://*.public.blob.vercel-storage.com` | Loads brand icons and uploaded product logos/covers. |
+| `img-src` | `https://launchcard.crafter.run` | Loads brand icons, product logos, covers and backgrounds. |
+| `font-src` | `https://launchcard.crafter.run` | Only for the Crafter theme. If blocked, the card uses system fonts. |
 
 ### Example CSP Header
 
@@ -165,7 +166,8 @@ Content-Security-Policy:
   default-src 'self';
   script-src 'self' https://launchcard.crafter.run;
   connect-src 'self' https://launchcard.crafter.run;
-  img-src 'self' https://launchcard.crafter.run https://*.public.blob.vercel-storage.com;
+  img-src 'self' https://launchcard.crafter.run;
+  font-src 'self' https://launchcard.crafter.run;
   style-src 'self';
 ```
 
