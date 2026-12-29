@@ -1,0 +1,12 @@
+{
+  "name": "@launch-card/widget",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun build.ts"
+  },
+  "dependencies": {
+    "@launch-card/core": "workspace:*"
+  }
+}

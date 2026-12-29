@@ -1,0 +1,12 @@
+{
+  "extends": "astro/tsconfigs/strictest",
+  "include": [".astro/types.d.ts", "**/*"],
+  "exclude": ["dist", ".vercel"],
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "noPropertyAccessFromIndexSignature": false,
+    "jsxImportSource": "react",
+    "types": ["bun"],
+    "paths": { "@/*": ["./src/*"] }
+  }
+}
