@@ -1,75 +1,101 @@
 ---
+import MemberAvatar from "@/components/member-avatar.astro";
 import BaseLayout from "./base-layout.astro";
 
 interface Props {
   title: string;
   description?: string | undefined;
+  hideHeading?: boolean;
 }
 
-const { title, description } = Astro.props;
+const { title, description, hideHeading = false } = Astro.props;
 const { pathname } = Astro.url;
+const { member } = Astro.locals;
 const links = [
-  { href: "/dashboard", label: "Resumen" },
-  { href: "/launches", label: "Lanzamientos" },
-  { href: "/placements", label: "Sitios" },
-  { href: "/analytics", label: "Métricas" },
-  { href: "/team", label: "Core team" },
-  { href: "/settings", label: "Ajustes" },
+  {
+    href: "/dashboard",
+    label: "Resumen",
+    icon: "icon-[lucide--layout-dashboard]",
+  },
+  { href: "/launches", label: "Lanzamientos", icon: "icon-[lucide--rocket]" },
+  { href: "/placements", label: "Sitios", icon: "icon-[lucide--globe]" },
+  {
+    href: "/analytics",
+    label: "Métricas",
+    icon: "icon-[lucide--chart-column]",
+  },
+  { href: "/team", label: "Core team", icon: "icon-[lucide--users]" },
+  { href: "/settings", label: "Ajustes", icon: "icon-[lucide--settings]" },
 ];
 ---
 
 <BaseLayout {title}>
-  <header class="sticky top-0 z-10 border-b bg-background">
-    <div class="mx-auto flex h-14 max-w-6xl items-center gap-3 px-6">
-      <a href="/dashboard" class="flex items-center gap-3 font-semibold text-sm">
-        <img src="/brand/icon-dark.svg" alt="" width="22" height="22">
+  <div class="lg:grid lg:min-h-dvh lg:grid-cols-[240px_minmax(0,1fr)]">
+    <aside
+      class="relative border-b lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:border-r lg:border-b-0"
+    >
+      <a
+        href="/dashboard"
+        class="flex h-16 items-center gap-3 px-5 font-semibold text-sm"
+      >
+        <img src="/brand/icon-dark.svg" alt="" width="24" height="24">
         Launch Card
       </a>
-      <span class="ml-auto truncate text-muted-foreground text-sm">
-        {Astro.locals.member.email}
-      </span>
-      <form method="post" action="/logout">
-        <button
-          type="submit"
-          class="cursor-pointer rounded-md px-2 py-1 text-muted-foreground text-sm hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          Salir
-        </button>
-      </form>
-    </div>
-    <nav
-      aria-label="Principal"
-      class="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4"
-    >
-      {
-        links.map(({ href, label }) => (
-          <a
-            {href}
-            aria-current={pathname.startsWith(href) ? "page" : undefined}
-            class="border-transparent border-b-2 px-3 py-2.5 text-muted-foreground text-sm transition-colors hover:text-foreground aria-[current]:border-foreground aria-[current]:text-foreground"
-          >
-            {label}
-          </a>
-        ))
-      }
-    </nav>
-  </header>
-  <main class="mx-auto max-w-6xl px-6 py-10">
-    <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h1 class="font-semibold text-2xl tracking-tight">{title}</h1>
+      <nav
+        aria-label="Principal"
+        class="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-1 lg:flex-col lg:overflow-visible"
+      >
         {
-          description && (
-            <p class="mt-1.5 max-w-2xl text-muted-foreground text-sm">
-              {description}
-            </p>
-          )
+          links.map(({ href, label, icon }) => (
+            <a
+              {href}
+              aria-current={pathname.startsWith(href) ? "page" : undefined}
+              class="flex h-9 shrink-0 items-center gap-3 rounded-md px-3 text-muted-foreground text-sm transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-[current]:bg-accent aria-[current]:text-foreground"
+            >
+              <span class:list={[icon, "size-4"]} aria-hidden="true" />
+              {label}
+            </a>
+          ))
         }
+      </nav>
+      <div class="absolute top-0 right-0 flex h-16 items-center gap-3 px-5 lg:static lg:h-auto lg:border-t lg:p-4">
+        <MemberAvatar name={member.name} image={member.image} size="sm" />
+        <div class="hidden min-w-0 flex-1 lg:block">
+          <p class="truncate font-medium text-sm">{member.name}</p>
+          <p class="truncate text-muted-foreground text-xs">{member.email}</p>
+        </div>
+        <form method="post" action="/logout">
+          <button
+            type="submit"
+            title="Salir"
+            aria-label="Salir"
+            class="grid size-8 cursor-pointer place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <span aria-hidden="true" class="icon-[lucide--log-out] size-4"
+            ></span>
+          </button>
+        </form>
       </div>
-      <slot name="actions" />
-    </div>
-    <slot />
-  </main>
+    </aside>
+    <main class="mx-auto w-full max-w-6xl px-6 py-8 lg:px-10">
+      {
+        !hideHeading && (
+          <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h1 class="font-semibold text-2xl tracking-tight">{title}</h1>
+              {description && (
+                <p class="mt-1.5 max-w-2xl text-muted-foreground text-sm">
+                  {description}
+                </p>
+              )}
+            </div>
+            <slot name="actions" />
+          </div>
+        )
+      }
+      <slot />
+    </main>
+  </div>
 </BaseLayout>
 <script>
   import "@/scripts/panel";

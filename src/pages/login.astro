@@ -1,11 +1,14 @@
 ---
 import BaseLayout from "@/layouts/base-layout.astro";
-import { auth, getMember } from "@/lib/auth";
+import { auth, getMember, isGitHubEnabled } from "@/lib/auth";
 
-const providers = [
+const allProviders = [
   { id: "google", label: "Google", icon: "icon-[simple-icons--google]" },
   { id: "github", label: "GitHub", icon: "icon-[simple-icons--github]" },
 ] as const;
+const providers = allProviders.filter(
+  ({ id }) => id !== "github" || isGitHubEnabled,
+);
 
 if (Astro.request.method === "POST") {
   const form = await Astro.request.formData();

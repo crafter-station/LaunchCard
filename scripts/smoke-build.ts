@@ -16,9 +16,12 @@ Object.assign(process.env, {
   BETTER_AUTH_URL: "http://localhost",
   GOOGLE_CLIENT_ID: "smoke",
   GOOGLE_CLIENT_SECRET: "smoke",
-  GITHUB_CLIENT_ID: "smoke",
-  GITHUB_CLIENT_SECRET: "smoke",
 });
+
+// Optional variables must stay optional in production.
+delete process.env.GITHUB_CLIENT_ID;
+delete process.env.GITHUB_CLIENT_SECRET;
+delete process.env.AI_GATEWAY_API_KEY;
 
 // Running outside the repository exposes modules missing from the bundle.
 const directory = await mkdtemp(join(tmpdir(), "launch-card-smoke-"));

@@ -176,6 +176,22 @@
   background: var(--lc-surface);
   border: 1px solid var(--lc-border);
 }
+.lc-mono {
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  color: var(--lc-fg);
+  background: color-mix(
+    in srgb,
+    var(--lc-accent, var(--lc-surface)) 28%,
+    var(--lc-bg)
+  );
+  border-color: color-mix(
+    in srgb,
+    var(--lc-accent, var(--lc-border)) 65%,
+    var(--lc-bg)
+  );
+}
 .lc-titles {
   display: flex;
   flex-direction: column;
@@ -412,8 +428,17 @@
   width: 28px;
   height: 28px;
   border-radius: 6px;
-  background: var(--lc-bg);
-  border: 1px solid var(--lc-border);
+  background: color-mix(
+    in srgb,
+    var(--lc-row-accent, var(--lc-accent, var(--lc-surface))) 28%,
+    var(--lc-bg)
+  );
+  border: 1px solid
+    color-mix(
+      in srgb,
+      var(--lc-row-accent, var(--lc-accent, var(--lc-border))) 65%,
+      var(--lc-bg)
+    );
   font-size: 12px;
   font-weight: 700;
   color: var(--lc-fg);

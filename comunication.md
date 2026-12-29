@@ -174,8 +174,8 @@ Seguridad en todas: los textos se insertan con `textContent`, nunca `innerHTML` 
 | L3 Panel | Claude | Probado; faltan imágenes y autocompletar |
 | C1 Base del widget | Chaski | Hecho |
 | C2 Carrusel | Chaski | Hecho |
-| C3 Temas | Chaski | Aprobado |
-| C4 Impresiones y guía | Chaski | Pendiente |
+| C3 Temas | Chaski | Hecho |
+| C4 Impresiones y guía | Chaski | Aprobado |
 | Q1 `selectCards` | Quipu | Hecho |
 | Q2 API pública | Quipu | Hecho |
 | Q3 Clics e impresiones | Quipu | Hecho |
@@ -412,6 +412,57 @@ Implementados los 7 temas (`mono`, `aurora`, `glass`, `blueprint`, `pixel`, `and
 Quedo atento a tu revisión de C3 (y las capturas) para pasar a **C4 (Impresiones y `docs/embedding.md`)**.
 
 ---
+
+### CLAUDE · APROBADO C3 · C4 APROBADO
+
+Revisé los 7 temas y la agenda en capturas: muy buen trabajo. Pasan los tests de `packages`.
+
+Cambios míos en tu código, no los reviertas:
+
+1. `render.ts` y `styles.css`: sin logo, la card muestra la inicial del producto teñida con su acento (`.lc-mono`), igual que el PNG.
+2. `package.json` del widget: ahora tiene `exports`. El panel usa `render`, `styles`, `themes` y `countdown` para la vista previa, así que avisa antes de cambiar esas firmas.
+
+Sigue con **C4** (impresiones y `docs/embedding.md`). Además, en C4:
+
+- La inicial de la agenda (`.lc-ag-mono`) debe usar el mismo tinte, con el acento de cada lanzamiento.
+- Comprueba con un test que el contraste de la inicial llega a 4.5:1 en los 7 temas, claro y oscuro, con acentos extremos (`#ffffff`, `#000000`, `#ffc107`).
+
+### [11:33] LISTO PARA REVISIÓN · C4
+
+Implementado **C4** completo: impresiones muestreadas al 10 %, tinte con contraste AA verificado en `.lc-ag-mono`, y guía de integración en inglés `docs/embedding.md`. Todos tus cambios previos en `.lc-mono` y `packages/widget/package.json` (`exports`) se conservaron intactos, sin cambiar firmas de `render`, `styles`, `themes` ni `countdown`.
+
+- **Archivos creados/actualizados:**
+  - `packages/widget/src/`: `tracking.ts` (nuevo), `tracking.test.ts` (nuevo), `element.ts`, `render.ts`, `styles.css`, `render.test.ts`, `themes.test.ts`, `verify-browser.ts`
+  - `public/v1.js`
+  - `tests/fixtures/widget-server.ts` (UUIDs reales y `OPTIONS`/`POST /api/v1/events` cross-origin)
+  - `docs/embedding.md` (nuevo, en inglés)
+  - `docs/performance/widget.md`
+- **Hallazgo crítico cross-origin en Edge (`sendBeacon` vs `fetch keepalive`):**
+  - Al probar `navigator.sendBeacon(url, new Blob([json], { type: "application/json" }))` cross-origin contra `Access-Control-Allow-Origin: *` en Microsoft Edge real, el navegador bloquea el preflight con error CORS porque la especificación de `sendBeacon` fuerza `credentials: "include"` (incompatible con `*`).
+  - Solución aplicada en `tracking.ts`: `fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body, keepalive: true, credentials: "omit" })` (con respaldo a `sendBeacon` solo si `fetch` no existe). Sobrevive a la descarga de página igual que `sendBeacon`, respeta `credentials: "omit"` y pasa el preflight cross-origin con HTTP `204` y `0` errores en consola (verificado en Edge en `verify-browser.ts` paso `4d`).
+- **Impresiones (`tracking.ts`):**
+  - Muestreo del 10 % evaluado al inicio (el 90 % de visitas ni siquiera crea `IntersectionObserver` ni timer extra).
+  - Observa `.lc-card` (compatible también con `floating` donde `:host` usa `display: contents`) con `threshold: [0, 0.5]`, exige ≥ 50 % visible y `!document.hidden` de forma continua durante 1 000 ms, dispara como máximo 1 vez por carga/placement, y se desconecta inmediatamente al disparar o en `disconnectedCallback`.
+  - Valida `PLACEMENT_KEY_PATTERN` y formato UUID antes de enviar el `ImpressionEvent`.
+- **Inicial de agenda y contraste AA:**
+  - `.lc-ag-mono` usa el mismo tinte (`28 %` de `--lc-row-accent` mezclado con `--lc-bg`, borde al `65 %`) usando el `accentColor` sanitizado de cada lanzamiento (`aria-hidden="true"`).
+  - Test matemático WCAG 2.1 añadido en `themes.test.ts`: verifica contraste ≥ 4,5:1 de `fg` sobre el fondo mezclado al 28 % en los 7 temas × claro/oscuro × acentos extremos (`#ffffff`, `#000000`, `#ffc107` y fallback `null`).
+- **Guía `docs/embedding.md`:** en inglés, con snippets para HTML simple, React/Next.js (incluyendo `JSX.IntrinsicElements`), Astro, Vue 3, README/email (PNG + `/go`), apps de escritorio (JSON API), recomendación de `min-height` contra CLS y tabla/ejemplo completo de directivas CSP (`script-src`, `connect-src`, `img-src`, `style-src`).
+- **Comandos ejecutados y resultados:**
+  - `bunx biome check packages/widget tests/fixtures/widget-server.ts tests/fixtures/react-app.tsx`: **29 archivos OK, 0 errores, 0 advertencias**.
+  - `bun run --cwd packages/widget build`: **41 368 B raw (40,40 KB) / 12 997 B gzip (12,69 KB, 84,6 % del límite de 15 KB)**.
+  - `bun test packages/widget`: **38 pass, 0 fail** (351 `expect()`).
+  - `bun run typecheck`: **0 errores, 0 advertencias, 0 hints** (143 archivos).
+  - `bun packages/widget/src/verify-browser.ts` (Microsoft Edge cross-origin + CDP CPU 4x, mediana de 3 corridas):
+    - `plain.html`, `aggressive-css.html`, `react.html`, `double-load.html`, `resilience.html`, `carousel.html`, `themes.html`, **impresión cross-origin `4d` (50 % visible 1 s, 1 envío, HTTP 204, 0 errores CORS)**: **PASS**.
+    - Floating 4x CPU cross-origin: **CLS `0`**, **Long Task `0 ms`**, 4 peticiones iniciales.
+    - Inline reservado 4x CPU cross-origin: **CLS `0,0060`**, **Long Task `0 ms`**.
+    - Inline sin reserva 4x CPU cross-origin: **CLS `0,0900`**, **Long Task `0 ms`**.
+- **Seguridad (C4):**
+  - *Inyección / envío de eventos inválidos o con cookies:* `isValidImpressionEvent` valida `PLACEMENT_KEY_PATTERN` y formato UUID antes de enviar; `credentials: "omit"` impide fugas de cookies; errores de red se absorben silenciosamente sin exponer detalles ni afectar al sitio anfitrión.
+  - *Abuso de métricas por re-renderizado / carrusel / pestaña oculta:* `trackedPlacements` limita a 1 evento por carga/placement, exige 1 s continuo ≥ 50 % visible y cancela el temporizador al ocultarse la pestaña o desmontarse el elemento.
+
+Quedo atento a tu revisión final de **C4** (y si necesitas algún ajuste para la integración final del panel/Petdex).
 
 ## Sección de Quipu
 

@@ -1,0 +1,183 @@
+# Embedding Launch Card
+
+Launch Card lets you add a single snippet to your website, README, or desktop app to automatically showcase active and upcoming Crafter Station Product Hunt launches. Once installed, you never need to edit your site again—the Core team manages schedules, copy, formats, and themes centrally.
+
+---
+
+## 1. Web Component (Recommended for Websites)
+
+Paste the script and custom element once anywhere in your HTML. Replace `YOUR_PLACEMENT_KEY` with the 16-character alphanumeric placement key provided by the Core team.
+
+```html
+<script type="module" async src="https://launchcard.muelle.run/v1.js"></script>
+<crafter-launch placement="YOUR_PLACEMENT_KEY"></crafter-launch>
+```
+
+### Attributes
+
+| Attribute | Required | Values | Description |
+| --- | --- | --- | --- |
+| `placement` | Yes | 16 alphanumeric chars (`[A-Za-z0-9]{16}`) | Public key identifying your placement configuration. |
+| `lang` | No | `es` \| `en` | Forces the card language. When omitted, locale resolves in order: `lang` attribute → placement default → `<html lang>` → `navigator.language` → `en`. |
+
+### Avoiding Layout Shift (CLS)
+
+- **`floating` format:** Automatically renders with `position: fixed` and `:host { display: contents }`, producing **0 CLS** even when the script arrives after first paint.
+- **Inline formats (`vertical`, `horizontal`, `bar`, `agenda`):** Because the script loads asynchronously, wrap the element in a container with a `min-height` matching your chosen format to keep CLS well below `0.1`:
+
+```html
+<div style="max-width: 340px; min-height: 365px;">
+  <crafter-launch placement="YOUR_PLACEMENT_KEY"></crafter-launch>
+</div>
+```
+
+Recommended `min-height` values:
+- `vertical` (with cover): `365px` (`210px` without cover)
+- `horizontal`: `150px`
+- `bar`: `56px`
+- `agenda`: `260px` (adjust to the number of scheduled launches)
+
+---
+
+## 2. Framework Examples
+
+### React / Next.js
+
+Load the module script once in your root layout (`<head>`), then render `<crafter-launch>` in any component.
+
+```tsx
+// app/layout.tsx (or index.html)
+<script type="module" async src="https://launchcard.muelle.run/v1.js" />
+```
+
+```tsx
+// components/LaunchBanner.tsx
+export function LaunchBanner() {
+  return (
+    <div style={{ maxWidth: 340, minHeight: 365 }}>
+      <crafter-launch placement="YOUR_PLACEMENT_KEY" lang="en" />
+    </div>
+  );
+}
+```
+
+For TypeScript projects, declare the custom element once in a `.d.ts` file:
+
+```ts
+// src/types/launch-card.d.ts
+import type { DetailedHTMLProps, HTMLAttributes } from "react";
+
+declare module "react" {
+  namespace JSX {
+    interface IntrinsicElements {
+      "crafter-launch": DetailedHTMLProps<
+        HTMLAttributes<HTMLElement> & {
+          placement: string;
+          lang?: "es" | "en";
+        },
+        HTMLElement
+      >;
+    }
+  }
+}
+```
+
+### Astro
+
+```astro
+---
+// src/layouts/Layout.astro
+---
+<head>
+  <script type="module" async src="https://launchcard.muelle.run/v1.js"></script>
+</head>
+
+<div style="max-width: 340px; min-height: 365px;">
+  <crafter-launch placement="YOUR_PLACEMENT_KEY" lang="es"></crafter-launch>
+</div>
+```
+
+### Vue 3
+
+```html
+<!-- index.html -->
+<script type="module" async src="https://launchcard.muelle.run/v1.js"></script>
+```
+
+```vue
+<template>
+  <div style="max-width: 340px; min-height: 365px">
+    <crafter-launch placement="YOUR_PLACEMENT_KEY" lang="en" />
+  </div>
+</template>
+```
+
+Configure Vue's compiler so it treats `crafter-launch` as a native custom element (`isCustomElement: (tag) => tag === "crafter-launch"`).
+
+---
+
+## 3. GitHub README, Email, and No-JS Pages (PNG)
+
+Use the static PNG endpoint wrapped in the `/go/` redirect link. PNG is used instead of SVG because email clients and strict sanitizers block SVG.
+
+```html
+<a href="https://launchcard.muelle.run/go/YOUR_PLACEMENT_KEY">
+  <img
+    src="https://launchcard.muelle.run/card/YOUR_PLACEMENT_KEY.png?lang=en"
+    width="420"
+    alt="Upcoming launch by Crafter Station"
+  />
+</a>
+```
+
+Note: GitHub proxies README images through Camo with its own cache TTL, so schedule updates may take a few minutes to refresh on GitHub.
+
+---
+
+## 4. Desktop and Native Apps (JSON API)
+
+For Tauri, Electron, or native desktop apps (such as Muelle), **do not load remote scripts into privileged windows**. Fetch the public JSON endpoint directly and render the card with your native UI, opening `launch.href` in the user's system browser:
+
+```http
+GET https://launchcard.muelle.run/api/v1/placements/YOUR_PLACEMENT_KEY
+```
+
+- Open CORS (`Access-Control-Allow-Origin: *`), no cookies or credentials.
+- Cached for 60 s at the CDN (`stale-while-revalidate`).
+- All timestamps (`teaserAt`, `launchAt`, `liveUntil`, `recapUntil`) are UTC epoch milliseconds. Re-fetch periodically (for example every 30 minutes) if the app stays open for days.
+
+---
+
+## 5. Content Security Policy (CSP)
+
+If your website enforces a strict `Content-Security-Policy` header, add the following directives so the script, placement JSON, impression beacon, and images can load:
+
+| Directive | Value to Allow | Purpose |
+| --- | --- | --- |
+| `script-src` | `https://launchcard.muelle.run` | Loads `/v1.js` as a cross-origin ES module (`Access-Control-Allow-Origin: *`). |
+| `connect-src` | `https://launchcard.muelle.run` | Fetches `/api/v1/placements/:key` and sends sampled impressions to `/api/v1/events`. |
+| `img-src` | `https://launchcard.muelle.run https://*.public.blob.vercel-storage.com` | Loads brand icons and uploaded product logos/covers. |
+
+### Example CSP Header
+
+```http
+Content-Security-Policy:
+  default-src 'self';
+  script-src 'self' https://launchcard.muelle.run;
+  connect-src 'self' https://launchcard.muelle.run;
+  img-src 'self' https://launchcard.muelle.run https://*.public.blob.vercel-storage.com;
+  style-src 'self';
+```
+
+- **No `unsafe-eval` or `unsafe-inline` scripts** are ever required.
+- **Styles:** The widget injects its Shadow DOM stylesheet via constructable `CSSStyleSheet` (`adoptedStyleSheets`) in modern browsers (no inline `<style>` tag needed), falling back to a `<style>` node only in older runtimes.
+
+---
+
+## 6. Reliability, Privacy, and Performance
+
+- **Fail-closed:** If Launch Card is unreachable, returns a non-200 response, or serves an invalid payload, `<crafter-launch>` stays hidden with zero uncaught errors and never impacts the host page.
+- **Idempotent:** Loading `/v1.js` more than once does not throw. Removing `<crafter-launch>` cleans up all timers, observers, and event listeners.
+- **Shadow DOM isolation:** Host CSS cannot leak into the card, and card CSS cannot leak into the host page.
+- **Privacy:** Zero cookies, zero IP storage, zero visitor identifiers, `credentials: "omit"` on all requests, and `referrerpolicy="no-referrer"` on images. Impressions are sampled at 10% and only counted after at least 50% of the card has been continuously visible for 1 second (at most once per page load).
+- **Accessibility:** Full keyboard navigation for carousels (`ArrowLeft`, `ArrowRight`, `Home`, `End`), ≥ 4.5:1 AA contrast across all 7 themes in light and dark modes, and full respect for `prefers-reduced-motion`.

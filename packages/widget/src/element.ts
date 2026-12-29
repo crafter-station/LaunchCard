@@ -29,6 +29,7 @@ import {
 } from "./security";
 import { attachStyles } from "./styles";
 import { resolveActiveAnimation } from "./themes";
+import { observeImpression } from "./tracking";
 
 const MAX_TIMEOUT_MS = 2_147_483_647;
 
@@ -94,6 +95,7 @@ function createController(host: HTMLElement): WidgetController {
   let motionQuery: MediaQueryList | null = null;
   let motionHandler: (() => void) | null = null;
   let unsubscribeClock: (() => void) | null = null;
+  let stopImpression: (() => void) | null = null;
   let transitionTimer: ReturnType<typeof setTimeout> | null = null;
   let refreshTimer: ReturnType<typeof setTimeout> | null = null;
   let connected = false;
@@ -226,8 +228,16 @@ function createController(host: HTMLElement): WidgetController {
     updateClockState();
   }
 
+  function clearImpressionTracker(): void {
+    if (stopImpression) {
+      stopImpression();
+      stopImpression = null;
+    }
+  }
+
   function hideCard(): void {
     abortRender();
+    clearImpressionTracker();
     if (rootNode) {
       rootNode.remove();
       rootNode = null;
@@ -291,11 +301,17 @@ function createController(host: HTMLElement): WidgetController {
 
     const format = payload.style.format;
     let rendered = null;
+    let trackedLaunchId: string | null = null;
 
     if (format === "agenda" && selection) {
       activePhase = selection.current.some((c) => c.phase === "live")
         ? "live"
         : null;
+      trackedLaunchId =
+        selection.current[0]?.launch.id ??
+        selection.next?.id ??
+        payload.launches.find((l) => l.recapUntil > now)?.id ??
+        null;
       rendered = renderAgenda({
         payload,
         selection,
@@ -312,6 +328,7 @@ function createController(host: HTMLElement): WidgetController {
         return;
       }
       activePhase = resolved.phase;
+      trackedLaunchId = resolved.launch.id;
       const placementKey = payload.key;
       const launchId = resolved.launch.id;
 
@@ -365,6 +382,17 @@ function createController(host: HTMLElement): WidgetController {
 
     if (focusDot) {
       rendered.dotButtons[carouselIndex]?.focus();
+    }
+
+    clearImpressionTracker();
+    if (trackedLaunchId) {
+      const target = rendered.root.querySelector(".lc-card") ?? rendered.root;
+      stopImpression = observeImpression({
+        origin: scriptOrigin,
+        key: payload.key,
+        launchId: trackedLaunchId,
+        target,
+      });
     }
   }
 
@@ -599,6 +627,7 @@ function createController(host: HTMLElement): WidgetController {
       focused = false;
       abortFetch();
       abortRender();
+      clearImpressionTracker();
       hostAbort?.abort();
       hostAbort = null;
       clearTransitionTimer();

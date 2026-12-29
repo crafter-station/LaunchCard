@@ -9,3 +9,6 @@ test-results/
 playwright-report/
 .DS_Store
 public/v1*.js
+
+plan.md
+comunication.md

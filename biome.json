@@ -18,9 +18,20 @@
       "!skills-lock.json"
     ]
   },
-  "formatter": { "indentStyle": "space", "indentWidth": 2 },
-  "css": { "parser": { "tailwindDirectives": true } },
-  "linter": { "rules": { "preset": "recommended" } },
+  "formatter": {
+    "indentStyle": "space",
+    "indentWidth": 2
+  },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
+  },
+  "linter": {
+    "rules": {
+      "preset": "recommended"
+    }
+  },
   "overrides": [
     {
       "includes": ["**/*.astro"],
@@ -29,6 +40,16 @@
           "correctness": {
             "noUnusedImports": "off",
             "noUnusedVariables": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/components/ui/calendar.tsx"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noComponentHookFactories": "off"
           }
         }
       }

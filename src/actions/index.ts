@@ -3,6 +3,7 @@ import {
   ActionError,
   defineAction,
 } from "astro:actions";
+import { AI_GATEWAY_API_KEY } from "astro:env/server";
 import { z } from "astro/zod";
 import {
   LaunchError,
@@ -19,6 +20,7 @@ import { settingsInput, updateSettings } from "@/features/settings/settings";
 import { addMember, memberInput, removeMember } from "@/features/team/members";
 import { db } from "@/lib/db/client";
 import { purgeLaunches } from "@/lib/public-cache";
+import { translateTagline } from "@/lib/translate";
 
 function requireMember({ locals }: ActionAPIContext) {
   if (!locals.member) throw new ActionError({ code: "UNAUTHORIZED" });
@@ -70,6 +72,17 @@ export const server = {
     }),
   },
   launches: {
+    translate: defineAction({
+      accept: "form",
+      input: z.object({ text: z.string().trim().min(1).max(120) }),
+      handler: async ({ text }, context) => {
+        requireMember(context);
+        if (!AI_GATEWAY_API_KEY) {
+          throw new ActionError({ code: "NOT_IMPLEMENTED" });
+        }
+        return { text: await translateTagline(text, AI_GATEWAY_API_KEY) };
+      },
+    }),
     save: defineAction({
       accept: "form",
       input: launchInput.extend({ id: z.uuid().optional() }),

@@ -10,12 +10,19 @@ import { db } from "@/lib/db/client";
 import { isCoreTeamMember } from "./core-team";
 import { createAuth } from "./create-auth";
 
+const github =
+  GITHUB_CLIENT_ID && GITHUB_CLIENT_SECRET
+    ? { clientId: GITHUB_CLIENT_ID, clientSecret: GITHUB_CLIENT_SECRET }
+    : null;
+
+export const isGitHubEnabled = github !== null;
+
 export const auth = createAuth({
   db,
   baseURL: BETTER_AUTH_URL,
   secret: BETTER_AUTH_SECRET,
   google: { clientId: GOOGLE_CLIENT_ID, clientSecret: GOOGLE_CLIENT_SECRET },
-  github: { clientId: GITHUB_CLIENT_ID, clientSecret: GITHUB_CLIENT_SECRET },
+  github,
 });
 
 export async function getMember(headers: Headers) {

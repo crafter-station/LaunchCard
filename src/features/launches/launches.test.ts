@@ -90,11 +90,11 @@ describe("launch lifecycle", () => {
     const id = await saveLaunch(
       db,
       null,
-      launchInput.parse({ ...form, taglineEn: "" }),
+      launchInput.parse({ ...form, taglineEs: "" }),
       actor,
     );
     expect(setLaunchStatus(db, id, "published")).rejects.toThrow(
-      "Tagline en inglés",
+      "frase en español",
     );
   });
 
@@ -110,6 +110,6 @@ describe("launch lifecycle", () => {
     await saveLaunch(db, null, launchInput.parse(form), actor);
     expect(
       saveLaunch(db, null, launchInput.parse(form), actor),
-    ).rejects.toThrow("identificador");
+    ).rejects.toThrow("Ya existe");
   });
 });

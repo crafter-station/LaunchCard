@@ -1,6 +1,6 @@
 ---
+import LaunchRow from "@/components/launch-row.astro";
 import { buttonVariants } from "@/components/ui/button";
-import { formatLima } from "@/features/launches/launch-date";
 import { describeLaunch } from "@/features/launches/launch-status";
 import { listLaunches } from "@/features/launches/launches";
 import { getSettings } from "@/features/settings/settings";
@@ -23,14 +23,15 @@ const months = Map.groupBy(launches, ({ launchAt }) =>
 
 <PanelLayout
   title="Lanzamientos"
-  description="Las fechas se muestran en hora de Lima. Solo los publicados aparecen en las cards."
+  description="Horas de Lima. Solo los publicados aparecen en las cards."
 >
   <a slot="actions" href="/launches/new" class={buttonVariants()}>
+    <span aria-hidden="true" class="icon-[lucide--plus] size-4"></span>
     Nuevo lanzamiento
   </a>
   {
     launches.length === 0 && (
-      <p class="rounded-lg border border-dashed p-8 text-center text-muted-foreground text-sm">
+      <p class="rounded-xl border border-dashed p-12 text-center text-muted-foreground text-sm">
         Aún no hay lanzamientos. Crea el primero.
       </p>
     )
@@ -41,24 +42,17 @@ const months = Map.groupBy(launches, ({ launchAt }) =>
         <h2 class="mb-3 font-medium text-muted-foreground text-sm first-letter:uppercase">
           {month}
         </h2>
-        <ul class="divide-y rounded-lg border bg-card">
+        <ul class="divide-y overflow-hidden rounded-xl border bg-card">
           {items.map((launch) => (
             <li>
-              <a
-                href={`/launches/${launch.id}`}
-                class="flex flex-wrap items-center gap-x-6 gap-y-1 px-5 py-4 text-sm hover:bg-accent"
-              >
-                <span class="min-w-40 font-medium">{launch.name}</span>
-                <time
-                  class="text-muted-foreground"
-                  datetime={launch.launchAt.toISOString()}
-                >
-                  {formatLima(launch.launchAt)}
-                </time>
-                <span class="ml-auto">
-                  {describeLaunch(launch, settings, now)}
-                </span>
-              </a>
+              <LaunchRow
+                id={launch.id}
+                name={launch.name}
+                launchAt={launch.launchAt}
+                accentColor={launch.accentColor}
+                tagline={launch.taglineEs}
+                status={describeLaunch(launch, settings, now)}
+              />
             </li>
           ))}
         </ul>

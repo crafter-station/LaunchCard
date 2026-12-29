@@ -17,7 +17,10 @@ export const launchInput = z.object({
     .string()
     .trim()
     .max(60)
-    .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Usa minúsculas, números y guiones"),
+    .regex(
+      /^[a-z0-9]+(-[a-z0-9]+)*$/,
+      "El nombre en el enlace solo admite minúsculas, números y guiones",
+    ),
   launchDay: z.iso.date("Elige una fecha").transform(productHuntLaunchAt),
   eventAt: emptyToNull(
     z
@@ -49,10 +52,24 @@ export type LaunchStatus = (typeof launches.$inferSelect)["status"];
 
 export class LaunchError extends Error {}
 
-export function listLaunches(db: Database) {
-  return db.query.launches.findMany({
-    orderBy: [asc(launches.launchAt), asc(launches.slug)],
-  });
+export async function listLaunches(db: Database) {
+  const [rows, translations] = await Promise.all([
+    db.query.launches.findMany({
+      orderBy: [asc(launches.launchAt), asc(launches.slug)],
+    }),
+    db.select().from(launchTranslations),
+  ]);
+  const taglines = new Map(
+    translations.map(({ launchId, locale, tagline }) => [
+      `${launchId}:${locale}`,
+      tagline,
+    ]),
+  );
+  return rows.map((launch) => ({
+    ...launch,
+    taglineEs: taglines.get(`${launch.id}:es`) ?? null,
+    taglineEn: taglines.get(`${launch.id}:en`) ?? null,
+  }));
 }
 
 export async function getLaunch(db: Database, id: string) {
@@ -75,16 +92,14 @@ export async function getLaunch(db: Database, id: string) {
 
 export function missingForPublish(launch: {
   taglineEs: string | null;
-  taglineEn: string | null;
   websiteUrl: string | null;
   teaserUrl: string | null;
   productHuntUrl: string | null;
 }) {
   const missing: string[] = [];
-  if (!launch.taglineEs) missing.push("Tagline en español");
-  if (!launch.taglineEn) missing.push("Tagline en inglés");
+  if (!launch.taglineEs) missing.push("frase en español");
   if (!launch.websiteUrl && !(launch.teaserUrl && launch.productHuntUrl)) {
-    missing.push("Web del producto, o los enlaces de teaser y Product Hunt");
+    missing.push("web del producto");
   }
   return missing;
 }
@@ -100,7 +115,9 @@ export async function saveLaunch(
     where: eq(launches.slug, input.slug),
   });
   if (sameSlug && sameSlug.id !== id) {
-    throw new LaunchError("Ya existe un lanzamiento con ese identificador.");
+    throw new LaunchError(
+      "Ya existe un lanzamiento con ese nombre en el enlace.",
+    );
   }
 
   const values = { ...input, launchAt: launchDay };
@@ -113,7 +130,7 @@ export async function saveLaunch(
     if (!current) throw new LaunchError("El lanzamiento ya no existe.");
     if (
       current.status === "published" &&
-      missingForPublish({ ...input, taglineEs, taglineEn }).length > 0
+      missingForPublish({ ...input, taglineEs }).length > 0
     ) {
       throw new LaunchError(
         "Está publicado: pásalo a pausa antes de quitar datos obligatorios.",

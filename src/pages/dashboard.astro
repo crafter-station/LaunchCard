@@ -1,6 +1,8 @@
 ---
+import { NextLaunchPreview } from "@/components/editor/next-launch-preview";
+import LaunchRow from "@/components/launch-row.astro";
 import { listTotals } from "@/features/analytics/totals";
-import { formatLima } from "@/features/launches/launch-date";
+import { productHuntDay } from "@/features/launches/launch-date";
 import { describeLaunch } from "@/features/launches/launch-status";
 import { listLaunches } from "@/features/launches/launches";
 import { listPlacements } from "@/features/placements/placements";
@@ -17,6 +19,7 @@ const [settings, launches, placements, totals] = await Promise.all([
 ]);
 const upcoming = launches.filter(({ launchAt }) => launchAt.getTime() > now);
 const drafts = upcoming.filter(({ status }) => status === "draft");
+const { teaserDays, liveHours, recapHours, brandName } = settings;
 const stats = [
   { label: "Próximos lanzamientos", value: upcoming.length },
   { label: "Sin publicar", value: drafts.length },
@@ -59,34 +62,60 @@ const stats = [
       ))
     }
   </dl>
-  <h2 class="mt-10 mb-4 font-semibold text-base">Próximos lanzamientos</h2>
-  {
-    upcoming.length === 0 ? (
-      <p class="rounded-lg border border-dashed p-8 text-center text-muted-foreground text-sm">
-        No hay lanzamientos programados.
-      </p>
-    ) : (
-      <ol class="divide-y rounded-lg border bg-card">
-        {upcoming.slice(0, 8).map((launch) => (
-          <li>
-            <a
-              href={`/launches/${launch.id}`}
-              class="flex flex-wrap items-center gap-x-6 gap-y-1 px-5 py-3.5 text-sm hover:bg-accent"
-            >
-              <span class="min-w-40 font-medium">{launch.name}</span>
-              <time
-                class="text-muted-foreground"
-                datetime={launch.launchAt.toISOString()}
-              >
-                {formatLima(launch.launchAt)}
-              </time>
-              <span class="ml-auto text-muted-foreground">
-                {describeLaunch(launch, settings, now)}
-              </span>
-            </a>
-          </li>
-        ))}
-      </ol>
-    )
-  }
+  <div
+    class="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_380px]"
+  >
+    <section>
+      <h2 class="mb-3 flex items-center justify-between font-semibold text-base">
+        Próximos lanzamientos
+        <a
+          href="/launches"
+          class="font-normal text-muted-foreground text-sm hover:text-foreground"
+          >Ver todos</a
+        >
+      </h2>
+      {
+        upcoming.length === 0 ? (
+          <p class="rounded-xl border border-dashed p-12 text-center text-muted-foreground text-sm">
+            No hay lanzamientos programados.
+          </p>
+        ) : (
+          <ul class="divide-y overflow-hidden rounded-xl border bg-card">
+            {upcoming.slice(0, 6).map((launch) => (
+              <li>
+                <LaunchRow
+                  id={launch.id}
+                  name={launch.name}
+                  launchAt={launch.launchAt}
+                  accentColor={launch.accentColor}
+                  tagline={launch.taglineEs}
+                  status={describeLaunch(launch, settings, now)}
+                />
+              </li>
+            ))}
+          </ul>
+        )
+      }
+    </section>
+    {
+      upcoming.length > 0 && (
+        <section>
+          <h2 class="mb-3 font-semibold text-base">La próxima card</h2>
+          <NextLaunchPreview
+            client:load
+            settings={{ teaserDays, liveHours, recapHours, brandName }}
+            launches={upcoming
+              .slice(0, 2)
+              .map(({ name, launchAt, accentColor, taglineEs, taglineEn }) => ({
+                name,
+                day: productHuntDay(launchAt),
+                accentColor,
+                taglineEs,
+                taglineEn,
+              }))}
+          />
+        </section>
+      )
+    }
+  </div>
 </PanelLayout>

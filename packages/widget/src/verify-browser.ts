@@ -665,6 +665,61 @@ async function main() {
     }
 
     console.log(
+      "4d. Verifying cross-origin sampled impression tracking (50% visible for 1s, once per load)...",
+    );
+    {
+      server.clearReceivedEvents();
+      const context = await browser.newContext({
+        viewport: { width: 1280, height: 800 },
+      });
+      const page = await context.newPage();
+      const errors: string[] = [];
+      const consoleErrors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      page.on("console", (msg) => {
+        if (msg.type() === "error") consoleErrors.push(msg.text());
+      });
+      await page.addInitScript(() => {
+        Math.random = () => 0.01;
+      });
+      await page.goto(`${hostOrigin}/cls-floating.html`, {
+        waitUntil: "networkidle",
+      });
+      await page.waitForFunction(() =>
+        Boolean(
+          document
+            .getElementById("card-floating")
+            ?.shadowRoot?.querySelector(".lc-card"),
+        ),
+      );
+      await page.waitForTimeout(400);
+      assert(
+        server.getReceivedEvents().length === 0,
+        "impression must not fire before 1s dwell",
+      );
+      await page.waitForTimeout(900);
+      const events = server.getReceivedEvents();
+      assert(
+        events.length === 1,
+        `expected 1 impression event, got ${events.length}`,
+      );
+      assert(
+        events[0]?.key === "PetdexFloating04" &&
+          events[0]?.launchId === "11111111-1111-4111-8111-111111111111",
+        `unexpected impression payload: ${JSON.stringify(events[0])}`,
+      );
+      assert(
+        errors.length === 0 && consoleErrors.length === 0,
+        `impression errors: ${[...errors, ...consoleErrors].join(", ")}`,
+      );
+      await context.close();
+      console.log(
+        "   PASS: cross-origin impression verified:",
+        JSON.stringify(events[0]),
+      );
+    }
+
+    console.log(
       "5. Performance benchmarks with CDP 4x CPU throttling (Edge, cross-origin, median of 3 runs)...",
     );
     const floatingPerf = await runBenchmarkMedian(

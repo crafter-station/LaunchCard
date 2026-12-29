@@ -8,5 +8,8 @@
   },
   "dependencies": {
     "@launch-card/core": "workspace:*"
+  },
+  "exports": {
+    "./*": "./src/*.ts"
   }
 }

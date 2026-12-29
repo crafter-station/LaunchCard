@@ -27,6 +27,34 @@ function contrastRatio(a: string, b: string): number {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
+function parseHexRgb(hex: string): [number, number, number] {
+  const clean = hex.replace("#", "");
+  return [
+    Number.parseInt(clean.slice(0, 2), 16),
+    Number.parseInt(clean.slice(2, 4), 16),
+    Number.parseInt(clean.slice(4, 6), 16),
+  ];
+}
+
+function toHex(r: number, g: number, b: number): string {
+  const clamp = (n: number) =>
+    Math.max(0, Math.min(255, Math.round(n)))
+      .toString(16)
+      .padStart(2, "0");
+  return `#${clamp(r)}${clamp(g)}${clamp(b)}`;
+}
+
+function mixSrgb(fgHex: string, bgHex: string, fgWeight: number): string {
+  const [fr, fg, fb] = parseHexRgb(fgHex);
+  const [br, bg, bb] = parseHexRgb(bgHex);
+  const w = fgWeight;
+  return toHex(
+    fr * w + br * (1 - w),
+    fg * w + bg * (1 - w),
+    fb * w + bb * (1 - w),
+  );
+}
+
 describe("theme contrast AA compliance", () => {
   test("every theme meets >= 4.5:1 contrast in both dark and light schemes", () => {
     for (const theme of CARD_THEMES) {
@@ -38,6 +66,19 @@ describe("theme contrast AA compliance", () => {
         expect(contrastRatio(p.muted, p.surface)).toBeGreaterThanOrEqual(4.5);
         expect(contrastRatio(p.fg, p.badgeBg)).toBeGreaterThanOrEqual(4.5);
         expect(contrastRatio(p.ctaFg, p.ctaBg)).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  test("monogram initial (.lc-mono / .lc-ag-mono) meets >= 4.5:1 contrast in all 7 themes (dark & light) with extreme accents", () => {
+    const extremeAccents = ["#ffffff", "#000000", "#ffc107", null] as const;
+    for (const theme of CARD_THEMES) {
+      for (const scheme of ["dark", "light"] as const) {
+        const p = THEME_PALETTES[theme][scheme];
+        for (const accent of extremeAccents) {
+          const mixedBg = mixSrgb(accent ?? p.surface, p.bg, 0.28);
+          expect(contrastRatio(p.fg, mixedBg)).toBeGreaterThanOrEqual(4.5);
+        }
       }
     }
   });

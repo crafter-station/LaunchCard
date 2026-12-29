@@ -232,6 +232,7 @@ describe("renderCard", () => {
       slug: "openhero",
       name: "<img src=x onerror=alert(9)>",
       logoUrl: null,
+      accentColor: "#ffc107",
       launchAt: Date.UTC(2027, 1, 7, 8, 1),
       liveUntil: Date.UTC(2027, 1, 8, 8, 1),
       recapUntil: Date.UTC(2027, 1, 9, 8, 1),
@@ -286,7 +287,10 @@ describe("renderCard", () => {
       "<img src=x onerror=alert(9)>",
     );
     expect(rows[1]?.querySelector("img")).toBeNull();
-    expect(rows[1]?.querySelector(".lc-ag-mono")?.textContent).toBe("<");
+    const mono = rows[1]?.querySelector(".lc-ag-mono") as HTMLElement | null;
+    expect(mono?.textContent).toBe("<");
+    expect(mono?.getAttribute("aria-hidden")).toBe("true");
+    expect(mono?.style.getPropertyValue("--lc-row-accent")).toBe("#ffc107");
     controller.abort();
   });
 

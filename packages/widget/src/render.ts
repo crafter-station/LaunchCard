@@ -377,9 +377,15 @@ export function renderAgenda(params: RenderAgendaParams): RenderResult | null {
         createSafeImage(safeLogo, launch.name, 28, 28, "lc-ag-logo", signal),
       );
     } else {
-      row.append(
-        el("span", "lc-ag-mono", launch.name.charAt(0).toUpperCase() || "?"),
+      const mono = el(
+        "span",
+        "lc-ag-mono",
+        launch.name.charAt(0).toUpperCase() || "?",
       );
+      mono.setAttribute("aria-hidden", "true");
+      const rowAccent = sanitizeColor(launch.accentColor);
+      if (rowAccent) mono.style.setProperty("--lc-row-accent", rowAccent);
+      row.append(mono);
     }
 
     const info = el("div", "lc-ag-info");
@@ -517,6 +523,14 @@ export function renderCard(params: RenderParams): RenderResult | null {
     head.append(
       createSafeImage(safeLogo, launch.name, size, size, "lc-logo", signal),
     );
+  } else {
+    const mono = el(
+      "span",
+      "lc-logo lc-mono",
+      launch.name.charAt(0).toUpperCase(),
+    );
+    mono.setAttribute("aria-hidden", "true");
+    head.append(mono);
   }
 
   const titles = el("div", "lc-titles");

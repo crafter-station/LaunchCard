@@ -220,9 +220,7 @@ export function LaunchCardImage({
             {emptySubtitle}
           </span>
         </div>
-        <span style={{ fontSize: 18, color: palette.muted }}>
-          launchcard.muelle.run
-        </span>
+        <span style={{ fontSize: 18, color: palette.muted }}>Launch Card</span>
       </div>
     );
   }

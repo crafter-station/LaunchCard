@@ -26,7 +26,7 @@ function buildPayloads(
   };
 
   const distilledTeaser = {
-    id: "launch-distilled",
+    id: "11111111-1111-4111-8111-111111111111",
     slug: "distilled",
     name: "Distilled",
     logoUrl: `${apiOrigin}/assets/logo.svg`,
@@ -45,7 +45,7 @@ function buildPayloads(
   };
 
   const openheroNext = {
-    id: "launch-openhero",
+    id: "22222222-2222-4222-8222-222222222222",
     slug: "openhero",
     name: "openhero",
     logoUrl: `${apiOrigin}/assets/logo.svg`,
@@ -64,7 +64,7 @@ function buildPayloads(
   };
 
   const macaUpcoming = {
-    id: "launch-maca",
+    id: "33333333-3333-4333-8333-333333333333",
     slug: "maca",
     name: "Maca",
     logoUrl: null,
@@ -276,6 +276,7 @@ async function getReactBundle(): Promise<string> {
 
 export async function startFixtureServer() {
   await getReactBundle();
+  const receivedEvents: Array<{ key: string; launchId: string }> = [];
 
   const apiServer = Bun.serve({
     port: 0,
@@ -283,6 +284,41 @@ export async function startFixtureServer() {
       const url = new URL(req.url);
       const { pathname } = url;
       const apiOrigin = `http://localhost:${apiServer.port}`;
+
+      if (pathname === "/api/v1/events") {
+        const corsHeaders = {
+          "access-control-allow-origin": "*",
+          "access-control-allow-methods": "POST, OPTIONS",
+          "access-control-allow-headers": "Content-Type",
+          "access-control-max-age": "86400",
+          "cache-control": "no-store",
+        };
+        if (req.method === "OPTIONS") {
+          return new Response(null, { status: 204, headers: corsHeaders });
+        }
+        if (req.method === "POST") {
+          const contentType = req.headers.get("content-type") ?? "";
+          if (!contentType.toLowerCase().startsWith("application/json")) {
+            return new Response(null, { status: 415, headers: corsHeaders });
+          }
+          try {
+            const parsed = (await req.json()) as {
+              key?: string;
+              launchId?: string;
+            };
+            if (
+              typeof parsed.key === "string" &&
+              typeof parsed.launchId === "string"
+            ) {
+              receivedEvents.push({
+                key: parsed.key,
+                launchId: parsed.launchId,
+              });
+            }
+          } catch {}
+          return new Response(null, { status: 204, headers: corsHeaders });
+        }
+      }
 
       if (pathname === "/v1.js") {
         return new Response(Bun.file(widgetFile), {
@@ -405,6 +441,12 @@ export async function startFixtureServer() {
   return {
     origin: hostOrigin,
     apiOrigin,
+    getReceivedEvents() {
+      return [...receivedEvents];
+    },
+    clearReceivedEvents() {
+      receivedEvents.length = 0;
+    },
     stop() {
       hostServer.stop(true);
       apiServer.stop(true);

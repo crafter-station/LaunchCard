@@ -109,4 +109,27 @@
 | CLS — inline reserved `min-height: 365px` (4x CPU, cross-origin) | < 0.1 | 0.0071 | **0.0060** | -0.0011 | Pass |
 | CLS — inline unreserved (4x CPU, cross-origin) | Report real value | 0.0916 | **0.0900** | -0.0016 | Documented |
 
+---
+
+## C4 (Sampled Impressions, Agenda Monogram Tint & Embedding Guide) Measurements
+
+### Changes Measured
+
+- Added `packages/widget/src/tracking.ts`: samples 10% of visitors up front (so 90% pay zero extra `IntersectionObserver` or timer cost), observes `.lc-card` at `threshold: [0, 0.5]`, requires continuous ≥ 50% visibility with `!document.hidden` for `1000 ms`, fires at most once per page load per placement, and disconnects immediately after firing or on `disconnectedCallback`.
+- **Cross-origin CORS finding (Edge):** `navigator.sendBeacon(url, new Blob([json], { type: "application/json" }))` hardcodes `credentials: "include"` per the W3C Beacon spec, which Chromium/Edge rejects cross-origin against `Access-Control-Allow-Origin: *` on preflighted `application/json`. Switched primary delivery to `fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body, keepalive: true, credentials: "omit" })` (with `sendBeacon` fallback only when `fetch` is absent), verified in Edge cross-origin with HTTP `204` and zero console/CORS errors.
+- Matched `.lc-ag-mono` accent tinting to `.lc-mono` (per-launch `--lc-row-accent` mixed 28% with `--lc-bg`) and verified ≥ 4.5:1 AA contrast across all 7 themes × dark/light × extreme accents (`#ffffff`, `#000000`, `#ffc107`).
+- Added English integration & CSP guide in `docs/embedding.md`.
+
+### Final Results (Before C4 → Final Widget C1–C4)
+
+| Metric | Budget | Before (C3) | Final (C1–C4) | Delta | Status |
+| --- | --- | --- | --- | --- | --- |
+| Bundle size (`public/v1.js`) | ≤ 15 KB gzip | 38,965 B raw / 12,297 B gzip (12.01 KB) | **41,368 B raw / 12,997 B gzip (12.69 KB)** | +2,403 B raw / +700 B gzip | Pass (**84.6%** of 15 KB budget) |
+| Network requests on initial load (`floating`, `showCover: false`, `dark`) | 1 script + 1 JSON + visible images | 4 requests | **4 requests** (90% never POST `/api/v1/events`; 10% POST once after 1s ≥ 50% visible) | 0 initial | Pass |
+| Longest main-thread task (Edge cross-origin @ 4x CPU, median 3 runs) | < 50 ms | 0 ms | **0 ms** (0 long tasks) | 0 ms | Pass |
+| CLS — `floating` (4x CPU, cross-origin) | 0 | 0 | **0** | 0 | Pass |
+| CLS — inline reserved `min-height: 365px` (4x CPU, cross-origin) | < 0.1 | 0.0060 | **0.0060** | 0 | Pass |
+| CLS — inline unreserved (4x CPU, cross-origin) | Report real value | 0.0900 | **0.0900** | 0 | Documented |
+
+
 

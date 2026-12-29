@@ -60,7 +60,9 @@ Pégala en `BETTER_AUTH_SECRET`. Genera **otra distinta** para producción y gu�
 
 En local, `BETTER_AUTH_URL` se queda en `http://localhost:4330`.
 
-## 3. GitHub: inicio de sesión
+## 3. GitHub: inicio de sesión (opcional)
+
+Mientras falten estas claves, el login muestra solo Google. Al agregarlas aparece el botón de GitHub.
 
 Una OAuth App de GitHub se usa con una sola dirección, así que crea **dos**: una local y otra de producción.
 
@@ -86,15 +88,22 @@ Una OAuth App de GitHub se usa con una sola dirección, así que crea **dos**: u
    - **Audience:** `External`
 3. En **Data Access** no agregues permisos. Solo usamos los básicos: `openid`, `email` y `profile`.
 4. En **Audience**, agrega como **Test users** los correos del Core team. Para producción pulsa **Publish app**; nuestra propia lista seguirá decidiendo quién entra.
-5. En **Clients**, crea dos clientes de tipo **Web application**:
+5. En **Clients**, crea un cliente de tipo **Web application** con estas dos direcciones en **Authorized redirect URIs**:
+   - `http://localhost:4330/api/auth/callback/google`
+   - `https://launchcard.muelle.run/api/auth/callback/google`
+6. **Authorized JavaScript origins** debe quedar sin filas: el inicio de sesión ocurre en el servidor. Si aparece una fila `URI 1` vacía, elimínala con el botón de quitar fila; no la guardes vacía.
+7. Deja desactivada la opción **Use this client for an AI agent**.
+8. Pega sus datos en `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`. Son los mismos en local y en producción.
 
-| Campo | Cliente local | Cliente de producción |
-| --- | --- | --- |
-| Name | `Launch Card local` | `Launch Card production` |
-| Authorized redirect URIs | `http://localhost:4330/api/auth/callback/google` | `https://launchcard.muelle.run/api/auth/callback/google` |
+### Traducción automática (opcional)
 
-6. Deja vacío **Authorized JavaScript origins**: el inicio de sesión ocurre en el servidor.
-7. Pega los datos del cliente local en `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`. Guarda los de producción.
+Traduce al inglés la frase corta de cada lanzamiento. Sin esta clave todo funciona igual: escribes el inglés a mano o la card usa la frase en español.
+
+1. En Vercel, con el equipo de Crafter Station, abre **AI Gateway → API Keys** y crea una clave llamada `launch-card`.
+2. Si el plan lo permite, ponle un límite de gasto bajo.
+3. Pégala en `.env` como `AI_GATEWAY_API_KEY` y reinicia `bun run dev`. En producción, agrégala también en Vercel.
+
+Solo se envía la frase corta, que es texto público de marketing.
 
 ## 5. Base local y primer acceso
 
@@ -115,44 +124,23 @@ bun run db:seed
 
 ## 6. Vercel: producción
 
-### Importar el proyecto
-
-1. En <https://vercel.com/new>, elige el equipo de Crafter Station e importa `crafter-station/LaunchCard`. No cambies los comandos: ya están en `vercel.json`.
-2. En **Environment Variables**, agrega estos valores solo para **Production** y márcalos como sensibles:
+1. Inicia sesión una vez en tu PC con `bunx vercel login`.
+2. Vincula la carpeta al equipo de Crafter Station: `bunx vercel link`. Crea el proyecto `launch-card` sin desplegarlo.
+3. Agrega estas variables solo para **Production**, como sensibles:
 
 | Variable | Valor |
 | --- | --- |
-| `BETTER_AUTH_SECRET` | La segunda clave del paso 2 |
+| `BETTER_AUTH_SECRET` | Una clave nueva, distinta de la local |
 | `BETTER_AUTH_URL` | `https://launchcard.muelle.run` |
-| `GITHUB_CLIENT_ID` y `GITHUB_CLIENT_SECRET` | App de producción |
-| `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` | Cliente de producción |
+| `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` | Los mismos de tu `.env` |
+| `CORE_TEAM_BOOTSTRAP_EMAILS` | Los correos iniciales, separados por comas |
+| `GITHUB_CLIENT_ID` y `GITHUB_CLIENT_SECRET` | App de producción, cuando exista |
+| `AI_GATEWAY_API_KEY` | Opcional, para la traducción automática |
 
-**No agregues `DATABASE_URL` a mano:** Vercel la creará al conectar la base. `CORE_TEAM_BOOTSTRAP_EMAILS` tampoco va aquí, porque solo se usa desde tu PC.
+4. En **Storage → launch-card → Connect to Project**, elige el proyecto. Marca **solo Production**, no crees ramas por despliegue, deja vacío "Connection Name" y mantén **Sensitive**. Vercel agrega `DATABASE_URL` y `DATABASE_URL_UNPOOLED`.
+5. En **Settings → Git**, conecta `crafter-station/LaunchCard`. Desde entonces, cada push a `main` se publica solo.
 
-3. Pulsa **Deploy**. En este primer despliegue aún no funcionará la base de datos.
-
-### Conectar la base
-
-1. Abre **Storage → launch-card → Connect to Project** y elige el proyecto de Launch Card.
-2. En **Environments**, deja marcado **solo Production** y desmarca Preview.
-3. Deja sin marcar "Create database branch for deployment" y vacío "Connection Name".
-4. Mantén activada la opción **Sensitive** y pulsa **Connect**.
-
-Vercel agregará `DATABASE_URL`, `DATABASE_URL_UNPOOLED` y otras variables de Neon que no usamos.
-
-### Crear las tablas de producción
-
-1. En Neon, abre `launch-card`, selecciona la rama de **producción**, pulsa **Connect** y copia sus dos cadenas.
-2. Ejecuta esto en una ventana nueva de PowerShell, dentro de la carpeta del proyecto. Ciérrala al terminar para que los valores desaparezcan:
-
-```powershell
-$env:DATABASE_URL = Read-Host "Cadena con pooler de produccion"
-$env:DATABASE_URL_UNPOOLED = Read-Host "Cadena directa de produccion"
-bun run db:migrate
-bun run db:seed
-```
-
-3. En Vercel, abre **Deployments**, y en el último despliegue elige **Redeploy** para que use la base.
+**Tablas y datos iniciales:** no hay que ejecutar nada. Cada despliegue de producción aplica las migraciones pendientes. La lista de correos y los 7 lanzamientos solo se cargan si sus tablas están vacías, así que nunca vuelve a entrar alguien que quitaste. Si una migración falla, el despliegue se detiene y sigue activa la versión anterior.
 
 Las vistas previas de otras ramas no tendrán base de datos ni inicio de sesión. Es intencional: así el código sin revisar nunca toca producción.
 
@@ -203,10 +191,3 @@ El repositorio es público, así que en **Settings** del repositorio:
 | `DATABASE_URL_UNPOOLED is required` | Falta esa variable en `.env` |
 | `"database":"unavailable"` | Falta conectar la base o volver a desplegar, la cadena es incorrecta, o Neon suspendió la base por límite del plan |
 | No puedo pulsar **New project** en Neon | Es normal: la organización la administra Vercel. Sigue el paso 1 |
-
-## Si se filtra una clave
-
-1. **Neon:** cambia la contraseña del rol en **Roles & Databases** y comprueba en Vercel que `DATABASE_URL` tenga el valor nuevo. No des por hecho que se actualiza sola.
-2. **GitHub o Google:** genera un secreto nuevo y elimina el anterior.
-3. **Better Auth:** reemplaza `BETTER_AUTH_SECRET`. Cerrará todas las sesiones, que es lo deseado.
-4. Actualiza Vercel y vuelve a desplegar.

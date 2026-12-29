@@ -15,7 +15,7 @@ interface AuthOptions {
   baseURL: string;
   secret: string;
   google: ProviderCredentials;
-  github: ProviderCredentials;
+  github: ProviderCredentials | null;
 }
 
 export function createAuth({
@@ -39,7 +39,7 @@ export function createAuth({
     baseURL,
     secret,
     database: drizzleAdapter(db, { provider: "pg", schema }),
-    socialProviders: { google, github },
+    socialProviders: { google, ...(github && { github }) },
     account: {
       encryptOAuthTokens: true,
       accountLinking: { enabled: true },

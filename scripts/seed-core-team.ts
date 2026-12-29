@@ -17,10 +17,15 @@ const emails = z
   .parse(CORE_TEAM_BOOTSTRAP_EMAILS.split(",").map(normalizeEmail));
 
 const db = drizzle({ client: neon(DATABASE_URL), casing: "snake_case" });
-const added = await db
-  .insert(coreTeamMembers)
-  .values(emails.map((email) => ({ email })))
-  .onConflictDoNothing()
-  .returning({ email: coreTeamMembers.email });
 
-console.log(`Core team members added: ${added.length}`);
+// Runs on every production deploy, so it must never restore a removed member.
+if ((await db.$count(coreTeamMembers)) > 0) {
+  console.log("Core team already exists. Nothing to add.");
+} else {
+  const added = await db
+    .insert(coreTeamMembers)
+    .values(emails.map((email) => ({ email })))
+    .onConflictDoNothing()
+    .returning({ email: coreTeamMembers.email });
+  console.log(`Core team members added: ${added.length}`);
+}

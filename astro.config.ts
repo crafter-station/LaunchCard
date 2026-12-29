@@ -14,10 +14,28 @@ const bundleServerDependencies = {
   }),
 };
 
+// The panel preview reuses the widget, which imports its CSS as plain text.
+const widgetCssAsText = {
+  name: "widget-css-as-text",
+  enforce: "pre" as const,
+  transform(code: string, id: string) {
+    if (!id.replaceAll("\\", "/").includes("packages/widget/src/styles.ts")) {
+      return null;
+    }
+    return code.replace(
+      /"\.\/styles\.css" with \{ type: "text" \}/,
+      '"./styles.css?raw"',
+    );
+  },
+};
+
 // Public links are cached, so they must never depend on the request host.
 function resolveSite() {
-  const { VERCEL_ENV, VERCEL_URL } = process.env;
-  if (VERCEL_ENV === "production") return "https://launchcard.muelle.run";
+  const { VERCEL_ENV, VERCEL_URL, BETTER_AUTH_URL } = process.env;
+  if (VERCEL_ENV === "production") {
+    if (!BETTER_AUTH_URL) throw new Error("BETTER_AUTH_URL is required");
+    return new URL(BETTER_AUTH_URL).origin;
+  }
   return VERCEL_URL ? `https://${VERCEL_URL}` : "http://localhost:4330";
 }
 
@@ -33,7 +51,7 @@ export default defineConfig({
   }),
   cache: { provider: cacheVercel() },
   integrations: [react()],
-  vite: { plugins: [tailwindcss(), bundleServerDependencies] },
+  vite: { plugins: [widgetCssAsText, tailwindcss(), bundleServerDependencies] },
   env: {
     schema: {
       DATABASE_URL: envField.string({ context: "server", access: "secret" }),
@@ -50,13 +68,20 @@ export default defineConfig({
         context: "server",
         access: "secret",
       }),
+      AI_GATEWAY_API_KEY: envField.string({
+        context: "server",
+        access: "secret",
+        optional: true,
+      }),
       GITHUB_CLIENT_ID: envField.string({
         context: "server",
         access: "secret",
+        optional: true,
       }),
       GITHUB_CLIENT_SECRET: envField.string({
         context: "server",
         access: "secret",
+        optional: true,
       }),
     },
   },

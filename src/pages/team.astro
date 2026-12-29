@@ -2,6 +2,7 @@
 import { actions } from "astro:actions";
 import Field from "@/components/field.astro";
 import FormFeedback from "@/components/form-feedback.astro";
+import MemberAvatar from "@/components/member-avatar.astro";
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { listMembers } from "@/features/team/members";
@@ -15,38 +16,61 @@ const own = normalizeEmail(Astro.locals.member.email);
 
 <PanelLayout
   title="Core team"
-  description="Solo estos correos pueden entrar, con Google o GitHub. Todos tienen los mismos permisos."
+  description="Solo estas personas pueden entrar. Todas tienen los mismos permisos."
 >
   <form
     method="post"
     action={actions.team.add}
     data-action="team.add"
-    class="mb-6 flex flex-wrap items-end gap-3"
+    class="mb-6 rounded-xl border bg-card p-6"
   >
-    <div class="w-full max-w-sm">
-      <Field label="Agregar por correo" name="email">
-        <Input id="email" name="email" type="email" required maxLength={254} />
-      </Field>
-    </div>
-    <button type="submit" class={buttonVariants()}>Agregar</button>
+    <Field label="Invitar por correo" name="email">
+      <div class="flex max-w-xl flex-wrap gap-3">
+        <Input
+          id="email"
+          name="email"
+          type="email"
+          required
+          maxLength={254}
+          placeholder="persona@gmail.com"
+          className="min-w-60 flex-1"
+        />
+        <button type="submit" class={buttonVariants()}>
+          <span aria-hidden="true" class="icon-[lucide--user-plus] size-4"
+          ></span>
+          Agregar
+        </button>
+      </div>
+    </Field>
+    <div class="mt-2"><FormFeedback /></div>
   </form>
-  <ul class="divide-y rounded-lg border bg-card">
+  <h2 class="mb-3 font-medium text-muted-foreground text-sm">
+    {members.length === 1 ? "1 miembro" : `${members.length} miembros`}
+  </h2>
+  <ul class="divide-y rounded-xl border bg-card">
     {
-      members.map(({ email, name }) => (
-        <li class="flex flex-wrap items-center gap-x-6 gap-y-1 px-5 py-3 text-sm">
-          <span class="font-medium">{email}</span>
-          <span class="text-muted-foreground">
-            {name ?? "Aún no ha entrado"}
-          </span>
-          {email === own ? (
-            <span class="ml-auto py-1.5 text-muted-foreground">Tú</span>
-          ) : (
+      members.map(({ email, name, image }) => (
+        <li class="flex items-center gap-4 px-5 py-4 text-sm">
+          <MemberAvatar name={name ?? email} {image} />
+          <div class="min-w-0 flex-1">
+            <p class="flex items-center gap-2 font-medium">
+              <span class="truncate">{name ?? email}</span>
+              {email === own && (
+                <span class="rounded-full border px-2 py-0.5 font-normal text-muted-foreground text-xs">
+                  Tú
+                </span>
+              )}
+            </p>
+            <p class="truncate text-muted-foreground">
+              {name ? email : "Aún no ha entrado"}
+            </p>
+          </div>
+          {email !== own && (
             <form
               method="post"
               action={actions.team.remove}
               data-action="team.remove"
               data-confirm={`${email} perderá el acceso de inmediato. ¿Quitar?`}
-              class="ml-auto"
             >
               <input type="hidden" name="email" value={email}>
               <button
@@ -61,5 +85,4 @@ const own = normalizeEmail(Astro.locals.member.email);
       ))
     }
   </ul>
-  <div class="mt-4"><FormFeedback /></div>
 </PanelLayout>

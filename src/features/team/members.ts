@@ -18,6 +18,7 @@ export function listMembers(db: Database) {
       email: coreTeamMembers.email,
       createdAt: coreTeamMembers.createdAt,
       name: user.name,
+      image: user.image,
     })
     .from(coreTeamMembers)
     .leftJoin(user, eq(user.email, coreTeamMembers.email))

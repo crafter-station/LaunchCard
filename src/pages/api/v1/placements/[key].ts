@@ -5,13 +5,13 @@ import {
 } from "@/features/public-api/get-placement-payload";
 import { db } from "@/lib/db/client";
 
-const FALLBACK_SITE_ORIGIN = "https://launchcard.muelle.run";
+const siteOrigin = new URL(import.meta.env.SITE).origin;
 
-export const GET: APIRoute = async ({ params, url, site, cache }) => {
+export const GET: APIRoute = async ({ params, url, cache }) => {
   return handlePlacementRequest({
     db,
     key: params.key,
-    siteOrigin: site?.origin ?? FALLBACK_SITE_ORIGIN,
+    siteOrigin,
     search: url.search,
     setCache: (options) => cache.set(options),
   });
