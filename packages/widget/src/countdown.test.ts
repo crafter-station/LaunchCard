@@ -22,4 +22,3 @@ describe("countdown", () => {
     expect(formatCountdown(0, now)).toBe("00m 00s");
   });
 });
-

@@ -44,9 +44,15 @@ export interface WidgetMessages {
   regionLabel: string;
   countdownLabel: string;
   carouselLabel: string;
+  agendaTitle: string;
   slideLabel: (name: string, index: number, total: number) => string;
   byBrand: (brandName: string) => string;
   phaseText: (phase: LaunchPhase, launchAt: number, now: number) => string;
+  agendaStatus: (
+    phase: LaunchPhase | null,
+    launchAt: number,
+    now: number,
+  ) => string;
   nextText: (name: string, launchAt: number, now: number) => string;
 }
 
@@ -105,6 +111,17 @@ function formatShortDate(locale: Locale, timestampMs: number): string {
     : `${weekday}, ${month} ${day}`;
 }
 
+export function formatDayMonth(
+  locale: Locale,
+  timestampMs: number,
+): { day: string; month: string } {
+  const date = new Date(timestampMs);
+  return {
+    day: String(date.getDate()),
+    month: (MONTHS[locale][date.getMonth()] ?? "").toUpperCase(),
+  };
+}
+
 function capitalize(value: string): string {
   const first = value.charAt(0);
   return first ? first.toUpperCase() + value.slice(1) : value;
@@ -117,6 +134,7 @@ const MESSAGES: Record<Locale, WidgetMessages> = {
     regionLabel: "Anuncio de lanzamiento en Product Hunt",
     countdownLabel: "Tiempo restante para el lanzamiento",
     carouselLabel: "Lanzamientos destacados",
+    agendaTitle: "Próximos lanzamientos",
     slideLabel: (name, index, total) =>
       `Ver ${name} (${index + 1} de ${total})`,
     byBrand: (brandName) => `Por ${brandName}`,
@@ -127,6 +145,14 @@ const MESSAGES: Record<Locale, WidgetMessages> = {
       if (diff <= 0) return "Hoy en Product Hunt";
       if (diff === 1) return "Mañana en Product Hunt";
       return `El ${formatShortDate("es", launchAt)} en Product Hunt`;
+    },
+    agendaStatus: (phase, launchAt, now) => {
+      if (phase === "live") return "En vivo";
+      if (phase === "recap") return "Lanzado";
+      const diff = calendarDayDiff(now, launchAt);
+      if (diff <= 0) return "Hoy";
+      if (diff === 1) return "Mañana";
+      return "Pronto";
     },
     nextText: (name, launchAt, now) => {
       const diff = calendarDayDiff(now, launchAt);
@@ -141,6 +167,7 @@ const MESSAGES: Record<Locale, WidgetMessages> = {
     regionLabel: "Product Hunt launch announcement",
     countdownLabel: "Time remaining until launch",
     carouselLabel: "Featured launches",
+    agendaTitle: "Upcoming launches",
     slideLabel: (name, index, total) =>
       `View ${name} (${index + 1} of ${total})`,
     byBrand: (brandName) => `By ${brandName}`,
@@ -151,6 +178,14 @@ const MESSAGES: Record<Locale, WidgetMessages> = {
       if (diff <= 0) return "Today on Product Hunt";
       if (diff === 1) return "Tomorrow on Product Hunt";
       return `${formatShortDate("en", launchAt)} on Product Hunt`;
+    },
+    agendaStatus: (phase, launchAt, now) => {
+      if (phase === "live") return "Live";
+      if (phase === "recap") return "Launched";
+      const diff = calendarDayDiff(now, launchAt);
+      if (diff <= 0) return "Today";
+      if (diff === 1) return "Tomorrow";
+      return "Soon";
     },
     nextText: (name, launchAt, now) => {
       const diff = calendarDayDiff(now, launchAt);

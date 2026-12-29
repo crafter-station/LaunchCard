@@ -1,14 +1,21 @@
 import type {
+  CardSelection,
   ColorScheme,
   LaunchPayload,
+  LaunchPhase,
   Locale,
   PlacementPayload,
   ResolvedLaunch,
 } from "@launch-card/core";
 import { resolveCarouselKey } from "./carousel";
 import { formatCountdown } from "./countdown";
-import { getMessages } from "./messages";
+import { formatDayMonth, getMessages } from "./messages";
 import { sanitizeColor, sanitizeUrl } from "./security";
+import {
+  type ActiveAnimation,
+  computePointerVars,
+  THEME_PALETTES,
+} from "./themes";
 
 export interface CarouselRenderOptions {
   items: ResolvedLaunch[];
@@ -23,8 +30,19 @@ export interface RenderParams {
   locale: Locale;
   now: number;
   allowLocalhostHttp: boolean;
+  activeAnim: ActiveAnimation;
   onDismiss: () => void;
   carousel?: CarouselRenderOptions | null;
+  signal: AbortSignal;
+}
+
+export interface RenderAgendaParams {
+  payload: PlacementPayload;
+  selection: CardSelection;
+  locale: Locale;
+  now: number;
+  allowLocalhostHttp: boolean;
+  activeAnim: ActiveAnimation;
   signal: AbortSignal;
 }
 
@@ -81,6 +99,324 @@ function createSafeImage(
   return img;
 }
 
+function createBrandLink(
+  payload: PlacementPayload,
+  effectiveScheme: "dark" | "light",
+  locale: Locale,
+  allowLocalhostHttp: boolean,
+  signal: AbortSignal,
+): HTMLAnchorElement | null {
+  const { brand } = payload;
+  if (!brand) return null;
+  const brandUrl = sanitizeUrl(brand.url, allowLocalhostHttp);
+  if (!brandUrl) return null;
+
+  const messages = getMessages(locale);
+  const brandLink = el("a", "lc-brand");
+  brandLink.href = brandUrl;
+  brandLink.target = "_blank";
+  brandLink.rel = "noopener noreferrer";
+
+  const logoCandidate =
+    effectiveScheme === "light" ? brand.logoLightUrl : brand.logoDarkUrl;
+  const safeBrandLogo = sanitizeUrl(logoCandidate, allowLocalhostHttp);
+  if (safeBrandLogo) {
+    brandLink.append(
+      createSafeImage(safeBrandLogo, "", 14, 14, "lc-brand-logo", signal),
+    );
+  }
+  brandLink.append(el("span", "", messages.byBrand(brand.name)));
+  return brandLink;
+}
+
+function createStyledShell(params: {
+  payload: PlacementPayload;
+  format: string;
+  phase: LaunchPhase | null;
+  effectiveScheme: "dark" | "light";
+  accent: string | null;
+  activeAnim: ActiveAnimation;
+  regionLabel: string;
+  signal: AbortSignal;
+}): { root: HTMLElement; card: HTMLElement } {
+  const {
+    payload,
+    format,
+    phase,
+    effectiveScheme,
+    accent,
+    activeAnim,
+    regionLabel,
+    signal,
+  } = params;
+  const { style } = payload;
+  const palette = THEME_PALETTES[style.theme][effectiveScheme];
+
+  const root = el("div", "lc-root");
+  root.dataset.format = format;
+  root.dataset.theme = style.theme;
+  root.dataset.scheme = effectiveScheme;
+  if (phase) root.dataset.phase = phase;
+  root.dataset.backdrop = style.backdrop;
+  root.dataset.border = style.borderEffect;
+  root.dataset.cursor = style.cursorEffect;
+  root.dataset.anim = activeAnim;
+
+  const rs = root.style;
+  rs.setProperty("--lc-bg", palette.bg);
+  rs.setProperty("--lc-surface", palette.surface);
+  rs.setProperty("--lc-fg", palette.fg);
+  rs.setProperty("--lc-muted", palette.muted);
+  rs.setProperty("--lc-border", palette.border);
+  rs.setProperty("--lc-cta-bg", palette.ctaBg);
+  rs.setProperty("--lc-cta-fg", palette.ctaFg);
+  rs.setProperty("--lc-badge-bg", palette.badgeBg);
+  rs.setProperty("--lc-radius", `${style.radius}px`);
+  if (accent) rs.setProperty("--lc-accent", accent);
+
+  const shell = el("div", "lc-shell");
+  if (style.borderEffect === "beam") {
+    const beam = el("div", "lc-beam");
+    beam.setAttribute("aria-hidden", "true");
+    shell.append(beam);
+  }
+
+  const card = el("section", "lc-card");
+  card.setAttribute("aria-label", regionLabel);
+
+  if (
+    style.backdrop !== "none" ||
+    style.theme === "aurora" ||
+    style.theme === "blueprint"
+  ) {
+    const bg = el("div", "lc-bg");
+    bg.setAttribute("aria-hidden", "true");
+    card.append(bg);
+  }
+
+  const hasFxLayer =
+    style.cursorEffect === "spotlight" || style.theme === "holo";
+  if (hasFxLayer) {
+    const fx = el("div", "lc-fx");
+    fx.setAttribute("aria-hidden", "true");
+    card.append(fx);
+  }
+
+  const wantsPointer = style.cursorEffect !== "none" || style.theme === "holo";
+  if (wantsPointer) {
+    let cachedRect: DOMRect | null = null;
+    let rafId: number | null = null;
+    let lastX = 0;
+    let lastY = 0;
+
+    const applyPointer = () => {
+      rafId = null;
+      if (!cachedRect || root.dataset.anim !== "cursor") return;
+      const { nx, ny, rx, ry } = computePointerVars(lastX, lastY, cachedRect);
+      if (style.cursorEffect === "tilt") {
+        rs.setProperty("--lc-rx", `${rx}deg`);
+        rs.setProperty("--lc-ry", `${ry}deg`);
+      }
+      if (style.cursorEffect === "spotlight") {
+        const sx = Math.round((nx - 0.5) * cachedRect.width);
+        const sy = Math.round((ny - 0.5) * cachedRect.height);
+        rs.setProperty("--lc-sx", `${sx}px`);
+        rs.setProperty("--lc-sy", `${sy}px`);
+      }
+      if (style.theme === "holo") {
+        const hx = ((nx - 0.5) * 32).toFixed(1);
+        const hy = ((ny - 0.5) * 32).toFixed(1);
+        rs.setProperty("--lc-hx", `${hx}%`);
+        rs.setProperty("--lc-hy", `${hy}%`);
+      }
+    };
+
+    card.addEventListener(
+      "pointerenter",
+      () => {
+        if (root.dataset.anim !== "cursor") return;
+        cachedRect = card.getBoundingClientRect();
+        root.dataset.hover = "1";
+      },
+      { passive: true, signal },
+    );
+
+    card.addEventListener(
+      "pointermove",
+      (event) => {
+        if (root.dataset.anim !== "cursor") return;
+        if (!cachedRect) cachedRect = card.getBoundingClientRect();
+        lastX = event.clientX;
+        lastY = event.clientY;
+        if (rafId === null && typeof requestAnimationFrame === "function") {
+          rafId = requestAnimationFrame(applyPointer);
+        }
+      },
+      { passive: true, signal },
+    );
+
+    card.addEventListener(
+      "pointerleave",
+      () => {
+        cachedRect = null;
+        if (rafId !== null && typeof cancelAnimationFrame === "function") {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        delete root.dataset.hover;
+      },
+      { passive: true, signal },
+    );
+
+    signal.addEventListener(
+      "abort",
+      () => {
+        if (rafId !== null && typeof cancelAnimationFrame === "function") {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      },
+      { once: true },
+    );
+  }
+
+  shell.append(card);
+  root.append(shell);
+  return { root, card };
+}
+
+function getLaunchPhase(
+  launch: LaunchPayload,
+  now: number,
+): LaunchPhase | null {
+  if (now >= launch.launchAt && now < launch.liveUntil) return "live";
+  if (now >= launch.teaserAt && now < launch.launchAt) return "teaser";
+  if (now >= launch.liveUntil && now < launch.recapUntil) return "recap";
+  return null;
+}
+
+export function renderAgenda(params: RenderAgendaParams): RenderResult | null {
+  const {
+    payload,
+    selection,
+    locale,
+    now,
+    allowLocalhostHttp,
+    activeAnim,
+    signal,
+  } = params;
+
+  const items = payload.launches
+    .filter((launch) => launch.recapUntil > now)
+    .sort((a, b) => {
+      if (a.launchAt !== b.launchAt) return a.launchAt - b.launchAt;
+      if (a.priority !== b.priority) return b.priority - a.priority;
+      return a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0;
+    })
+    .slice(0, 10);
+
+  const safeItems = items
+    .map((launch) => ({
+      launch,
+      href: sanitizeUrl(launch.href, allowLocalhostHttp),
+    }))
+    .filter(
+      (entry): entry is { launch: LaunchPayload; href: string } =>
+        entry.href !== null,
+    );
+
+  if (safeItems.length === 0) return null;
+
+  const highlightId =
+    selection.current[0]?.launch.id ??
+    selection.next?.id ??
+    safeItems[0]?.launch.id ??
+    null;
+
+  const messages = getMessages(locale);
+  const effectiveScheme = resolveColorScheme(payload.style.colorScheme);
+  const accent = sanitizeColor(payload.style.accentColor);
+  const hasLive = selection.current.some((c) => c.phase === "live");
+
+  const { root, card } = createStyledShell({
+    payload,
+    format: "agenda",
+    phase: hasLive ? "live" : null,
+    effectiveScheme,
+    accent,
+    activeAnim,
+    regionLabel: messages.agendaTitle,
+    signal,
+  });
+
+  const head = el("div", "lc-ag-head");
+  head.append(el("span", "lc-ag-title", messages.agendaTitle));
+  card.append(head);
+
+  const list = el("div", "lc-ag-list");
+  for (const { launch, href } of safeItems) {
+    const row = el("a", "lc-ag-row");
+    row.href = href;
+    row.target = "_blank";
+    row.rel = "noopener noreferrer";
+    if (launch.id === highlightId) {
+      row.dataset.active = "true";
+    }
+
+    const { day, month } = formatDayMonth(locale, launch.launchAt);
+    const dateBox = el("div", "lc-ag-date");
+    dateBox.append(
+      el("span", "lc-ag-day", day),
+      el("span", "lc-ag-mon", month),
+    );
+    row.append(dateBox);
+
+    const safeLogo = sanitizeUrl(launch.logoUrl, allowLocalhostHttp);
+    if (safeLogo) {
+      row.append(
+        createSafeImage(safeLogo, launch.name, 28, 28, "lc-ag-logo", signal),
+      );
+    } else {
+      row.append(
+        el("span", "lc-ag-mono", launch.name.charAt(0).toUpperCase() || "?"),
+      );
+    }
+
+    const info = el("div", "lc-ag-info");
+    info.append(el("span", "lc-ag-name", launch.name));
+    const tagline = launch.copy[locale]?.tagline ?? launch.copy.en.tagline;
+    if (tagline) info.append(el("span", "lc-ag-tag", tagline));
+    row.append(info);
+
+    const rowPhase = getLaunchPhase(launch, now);
+    row.append(
+      el(
+        "span",
+        "lc-ag-pill",
+        messages.agendaStatus(rowPhase, launch.launchAt, now),
+      ),
+    );
+
+    list.append(row);
+  }
+  card.append(list);
+
+  const brandLink = createBrandLink(
+    payload,
+    effectiveScheme,
+    locale,
+    allowLocalhostHttp,
+    signal,
+  );
+  if (brandLink) {
+    const footer = el("div", "lc-footer");
+    footer.append(brandLink);
+    card.append(footer);
+  }
+
+  return { root, countdownEl: null, dotButtons: [] };
+}
+
 export function renderCard(params: RenderParams): RenderResult | null {
   const {
     payload,
@@ -89,12 +425,13 @@ export function renderCard(params: RenderParams): RenderResult | null {
     locale,
     now,
     allowLocalhostHttp,
+    activeAnim,
     onDismiss,
     carousel,
     signal,
   } = params;
   const { launch, phase } = resolved;
-  const { style, brand } = payload;
+  const { style } = payload;
 
   const safeHref = sanitizeUrl(launch.href, allowLocalhostHttp);
   if (!safeHref) return null;
@@ -103,20 +440,19 @@ export function renderCard(params: RenderParams): RenderResult | null {
   const effectiveScheme = resolveColorScheme(style.colorScheme);
   const format = style.format === "agenda" ? "vertical" : style.format;
   const isDismissible = format === "bar" || format === "floating";
-
-  const root = el("div", "lc-root");
-  root.dataset.format = format;
-  root.dataset.theme = "mono";
-  root.dataset.scheme = effectiveScheme;
-  root.dataset.phase = phase;
-  root.style.setProperty("--lc-radius", `${style.radius}px`);
-
   const accent =
     sanitizeColor(style.accentColor) ?? sanitizeColor(launch.accentColor);
-  if (accent) root.style.setProperty("--lc-accent", accent);
 
-  const card = el("section", "lc-card");
-  card.setAttribute("aria-label", messages.regionLabel);
+  const { root, card } = createStyledShell({
+    payload,
+    format,
+    phase,
+    effectiveScheme,
+    accent,
+    activeAnim,
+    regionLabel: messages.regionLabel,
+    signal,
+  });
 
   const dotButtons: HTMLButtonElement[] = [];
 
@@ -242,8 +578,13 @@ export function renderCard(params: RenderParams): RenderResult | null {
   }
 
   const hasNext = style.showNext && next !== null;
-  const brandUrl = brand ? sanitizeUrl(brand.url, allowLocalhostHttp) : null;
-  const hasBrand = brand !== null && brandUrl !== null;
+  const brandLink = createBrandLink(
+    payload,
+    effectiveScheme,
+    locale,
+    allowLocalhostHttp,
+    signal,
+  );
 
   if (format === "bar") {
     if (dotsEl) body.append(dotsEl);
@@ -252,7 +593,7 @@ export function renderCard(params: RenderParams): RenderResult | null {
         el("span", "lc-next", messages.nextText(next.name, next.launchAt, now)),
       );
     }
-  } else if (dotsEl || hasNext || hasBrand) {
+  } else if (dotsEl || hasNext || brandLink) {
     const footer = el("div", "lc-footer");
     if (dotsEl) {
       footer.append(dotsEl);
@@ -261,21 +602,7 @@ export function renderCard(params: RenderParams): RenderResult | null {
         el("span", "lc-next", messages.nextText(next.name, next.launchAt, now)),
       );
     }
-    if (hasBrand && brand && brandUrl) {
-      const brandLink = el("a", "lc-brand");
-      brandLink.href = brandUrl;
-      brandLink.target = "_blank";
-      brandLink.rel = "noopener noreferrer";
-
-      const logoCandidate =
-        effectiveScheme === "light" ? brand.logoLightUrl : brand.logoDarkUrl;
-      const safeBrandLogo = sanitizeUrl(logoCandidate, allowLocalhostHttp);
-      if (safeBrandLogo) {
-        brandLink.append(
-          createSafeImage(safeBrandLogo, "", 14, 14, "lc-brand-logo", signal),
-        );
-      }
-      brandLink.append(el("span", "", messages.byBrand(brand.name)));
+    if (brandLink) {
       footer.append(brandLink);
     }
     body.append(footer);
@@ -287,6 +614,5 @@ export function renderCard(params: RenderParams): RenderResult | null {
   }
 
   card.append(body);
-  root.append(card);
   return { root, countdownEl, dotButtons };
 }

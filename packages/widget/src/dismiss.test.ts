@@ -14,4 +14,3 @@ describe("dismiss storage", () => {
     expect(isDismissed("other", "launch-1")).toBe(false);
   });
 });
-

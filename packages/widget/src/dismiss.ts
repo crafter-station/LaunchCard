@@ -8,7 +8,10 @@ export function isDismissed(placementKey: string, launchId: string): boolean {
   const key = storageKey(placementKey, launchId);
   if (memoryDismissed.has(key)) return true;
   try {
-    return typeof sessionStorage !== "undefined" && sessionStorage.getItem(key) === "1";
+    return (
+      typeof sessionStorage !== "undefined" &&
+      sessionStorage.getItem(key) === "1"
+    );
   } catch {
     return false;
   }
@@ -27,4 +30,3 @@ export function markDismissed(placementKey: string, launchId: string): void {
 export function clearDismissedMemory(): void {
   memoryDismissed.clear();
 }
-

@@ -1,9 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-  getClockDebugState,
-  subscribeClock,
-  updateClockState,
-} from "./clock";
+import { getClockDebugState, subscribeClock, updateClockState } from "./clock";
 
 describe("shared clock", () => {
   test("starts a single shared timer only when an active visible subscriber needs ticks and cleans up completely", () => {
@@ -46,4 +42,3 @@ describe("shared clock", () => {
     });
   });
 });
-

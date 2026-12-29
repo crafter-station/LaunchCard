@@ -5,7 +5,7 @@ import {
   type PlacementPayload,
 } from "@launch-card/core";
 import { Window } from "happy-dom";
-import { renderCard } from "./render";
+import { renderAgenda, renderCard } from "./render";
 
 let domWindow: Window;
 let prevDocument: typeof globalThis.document | undefined;
@@ -105,6 +105,7 @@ describe("renderCard", () => {
       locale: "es",
       now: 50_000,
       allowLocalhostHttp: false,
+      activeAnim: "none",
       onDismiss: () => {},
       signal: controller.signal,
     });
@@ -141,6 +142,7 @@ describe("renderCard", () => {
         locale: "en",
         now: 150_000,
         allowLocalhostHttp: false,
+        activeAnim: "none",
         onDismiss: () => {},
         signal: controller.signal,
       });
@@ -162,6 +164,7 @@ describe("renderCard", () => {
       locale: "es",
       now: 150_000,
       allowLocalhostHttp: false,
+      activeAnim: "live",
       onDismiss: () => {},
       signal: controller.signal,
     });
@@ -192,6 +195,7 @@ describe("renderCard", () => {
       locale: "en",
       now: 250_000,
       allowLocalhostHttp: false,
+      activeAnim: "none",
       onDismiss: () => {},
       signal: controller.signal,
     });
@@ -211,6 +215,111 @@ describe("renderCard", () => {
     expect(result.root.querySelector(".lc-next")?.textContent).toContain(
       "openhero",
     );
+    controller.abort();
+  });
+
+  test("renders agenda format with chronological schedule, highlighted active item, and safe XSS escaping", () => {
+    const first = createLaunch({
+      id: "l1",
+      slug: "distilled",
+      name: "Distilled",
+      launchAt: Date.UTC(2027, 1, 6, 8, 1),
+      liveUntil: Date.UTC(2027, 1, 7, 8, 1),
+      recapUntil: Date.UTC(2027, 1, 8, 8, 1),
+    });
+    const second = createLaunch({
+      id: "l2",
+      slug: "openhero",
+      name: "<img src=x onerror=alert(9)>",
+      logoUrl: null,
+      launchAt: Date.UTC(2027, 1, 7, 8, 1),
+      liveUntil: Date.UTC(2027, 1, 8, 8, 1),
+      recapUntil: Date.UTC(2027, 1, 9, 8, 1),
+    });
+    const expired = createLaunch({
+      id: "l0",
+      slug: "old",
+      name: "Expired",
+      launchAt: Date.UTC(2027, 0, 1, 8, 1),
+      liveUntil: Date.UTC(2027, 0, 2, 8, 1),
+      recapUntil: Date.UTC(2027, 0, 3, 8, 1),
+    });
+
+    const { payload } = createPayload({
+      style: {
+        ...DEFAULT_CARD_STYLE,
+        format: "agenda",
+        theme: "andes",
+        backdrop: "dots",
+        borderEffect: "gradient",
+      },
+      launches: [second, expired, first],
+    });
+    const controller = new AbortController();
+    const now = Date.UTC(2027, 1, 6, 12, 0);
+
+    const result = renderAgenda({
+      payload,
+      selection: {
+        current: [{ launch: first, phase: "live" }],
+        next: second,
+        changesAt: first.liveUntil,
+      },
+      locale: "es",
+      now,
+      allowLocalhostHttp: false,
+      activeAnim: "live",
+      signal: controller.signal,
+    });
+
+    expect(result).not.toBeNull();
+    if (!result) return;
+    expect(result.root.dataset.format).toBe("agenda");
+    expect(result.root.dataset.theme).toBe("andes");
+    const rows = result.root.querySelectorAll(".lc-ag-row");
+    expect(rows.length).toBe(2);
+    expect(rows[0]?.getAttribute("data-active")).toBe("true");
+    expect(rows[0]?.querySelector(".lc-ag-name")?.textContent).toBe(
+      "Distilled",
+    );
+    expect(rows[1]?.querySelector(".lc-ag-name")?.textContent).toBe(
+      "<img src=x onerror=alert(9)>",
+    );
+    expect(rows[1]?.querySelector("img")).toBeNull();
+    expect(rows[1]?.querySelector(".lc-ag-mono")?.textContent).toBe("<");
+    controller.abort();
+  });
+
+  test("renders theme ornaments (beam, backdrop, holo/spotlight fx layer)", () => {
+    const { payload, launch } = createPayload({
+      style: {
+        ...DEFAULT_CARD_STYLE,
+        theme: "holo",
+        backdrop: "grid",
+        borderEffect: "beam",
+        cursorEffect: "spotlight",
+      },
+    });
+    const controller = new AbortController();
+    const result = renderCard({
+      payload,
+      resolved: { launch, phase: "live" },
+      next: null,
+      locale: "en",
+      now: 150_000,
+      allowLocalhostHttp: false,
+      activeAnim: "cursor",
+      onDismiss: () => {},
+      signal: controller.signal,
+    });
+
+    expect(result).not.toBeNull();
+    if (!result) return;
+    expect(result.root.dataset.theme).toBe("holo");
+    expect(result.root.dataset.anim).toBe("cursor");
+    expect(result.root.querySelector(".lc-beam")).not.toBeNull();
+    expect(result.root.querySelector(".lc-bg")).not.toBeNull();
+    expect(result.root.querySelector(".lc-fx")).not.toBeNull();
     controller.abort();
   });
 });

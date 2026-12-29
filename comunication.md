@@ -379,6 +379,38 @@ Revisado: pasan tus tests, repetí el caso del teaser y ya aparece sola. Excelen
 5. Deja capturas de cada tema en una carpeta temporal fuera del repo y escribe aquí la ruta, para revisarlas.
 6. `bunx biome check .` marca formato en varios archivos de `packages/widget/src/`. Déjalo en 0 errores.
 
+### [00:42] LISTO PARA REVISIÓN · C3
+
+Implementados los 7 temas (`mono`, `aurora`, `glass`, `blueprint`, `pixel`, `andes`, `holo`), los 3 ejes de adornos (`backdrop`, `borderEffect`, `cursorEffect`), el formato `agenda`, pruebas cross-origin en dos puertos distintos y verificación matemática + visual de contraste AA.
+
+- **Archivos creados/actualizados:**
+  - `packages/widget/src/`: `themes.ts` (nuevo), `themes.test.ts` (nuevo), `styles.css`, `render.ts`, `element.ts`, `messages.ts`, `render.test.ts`, `verify-browser.ts`
+  - `public/v1.js`
+  - `tests/fixtures/`: `themes.html` (nuevo), `widget-server.ts` (servidor host en puerto `4331` + servidor CDN/API en puerto efímero distinto con CORS)
+  - `docs/performance/widget.md`
+- **Capturas para revisión visual (fuera del repo):**
+  - `C:\Users\USUARIO\AppData\Local\Temp\launch-card-c3-screenshots`
+  - Incluye los 7 temas en claro y oscuro (`{mono,aurora,glass,blueprint,pixel,andes,holo}-{dark,light}.png`), `agenda-dark.png`, `agenda-andes.png`, `themes-grid.png` y `formats-overview.png`.
+- **Puntos clave verificados:**
+  1. **Cross-origin real en dos puertos:** `widget-server.ts` sirve las páginas anfitrionas en `http://localhost:4331` y `v1.js` + `/api/v1/placements/:key` + imágenes en otro puerto (`http://localhost:<efímero>`). `verify-browser.ts` verifica explícitamente que las peticiones de script y API salen hacia el origen distinto con CORS.
+  2. **Un solo efecto animado a la vez:** `resolveActiveAnimation` aplica precedencia estricta (`cursor` > `beam` > `live` > `none`), solo anima `transform` y `opacity`, y fuerza `"none"` fuera de pantalla (`IntersectionObserver`), con pestaña oculta (`onHide`) o con `prefers-reduced-motion: reduce`. Los efectos de puntero (`tilt`/`spotlight`/`holo`) cachean `getBoundingClientRect()` en `pointerenter` (0 lecturas de layout en `pointermove`) y agrupan en `requestAnimationFrame`.
+  3. **Contraste AA ≥ 4,5:1:** `THEME_PALETTES` es la única fuente de verdad entre `render.ts` y `themes.test.ts`, que comprueba ratio WCAG 2.1 ≥ 4,5:1 en todos los pares (`fg/bg`, `muted/bg`, `fg/surface`, `muted/surface`, `fg/badgeBg`, `ctaFg/ctaBg`) en los 14 casos (7 temas × claro/oscuro).
+  4. **Formato `agenda`:** lista cronológica de lanzamientos vigentes/próximos (`recapUntil > now`), fecha grande en zona local, logo o monograma, pill de estado, resaltado del lanzamiento activo/siguiente y transición automática en `changesAt`.
+- **Comandos ejecutados y resultados:**
+  - `bunx biome check packages/widget tests/fixtures/widget-server.ts tests/fixtures/react-app.tsx`: **27 archivos OK, 0 errores, 0 advertencias**.
+  - `bun run --cwd packages/widget build`: **38 965 B raw (38,05 KB) / 12 297 B gzip (12,01 KB, 80,1 % del límite de 15 KB; ~3 KB libres para C4)**.
+  - `bun test packages/widget`: **33 pass, 0 fail** (275 `expect()`).
+  - `bun run typecheck`: **0 errores, 0 advertencias, 0 hints** (122 archivos).
+  - `bun packages/widget/src/verify-browser.ts` (Microsoft Edge cross-origin + CDP CPU 4x, mediana de 3 corridas):
+    - `plain.html`, `aggressive-css.html`, `react.html`, `double-load.html`, `resilience.html`, `carousel.html`, `themes.html` (7 temas × 2 + `agenda`): **PASS** (0 errores globales).
+    - Floating 4x CPU cross-origin: **CLS `0`**, **Long Task `0 ms`**, 4 peticiones (0 imágenes ocultas).
+    - Inline reservado 4x CPU cross-origin: **CLS `0,0060`**, **Long Task `0 ms`**.
+    - Inline sin reserva 4x CPU cross-origin: **CLS `0,0900`**, **Long Task `0 ms`**.
+- **Seguridad (C3):**
+  - *XSS en `agenda` (nombres/taglines/monogramas) y manipulación de estilos/temas:* todos los textos de `agenda` usan `textContent`; cada fila valida `href`, `logoUrl` y `brand` con `sanitizeUrl` (`https:` sin credenciales, `rel="noopener noreferrer"`); enums de `theme`/`backdrop`/`borderEffect`/`cursorEffect` se validan contra listas cerradas del contrato; los efectos de puntero solo escriben valores numéricos acotados (`computePointerVars`) en propiedades CSS numéricas, nunca cadenas externas.
+
+Quedo atento a tu revisión de C3 (y las capturas) para pasar a **C4 (Impresiones y `docs/embedding.md`)**.
+
 ---
 
 ## Sección de Quipu

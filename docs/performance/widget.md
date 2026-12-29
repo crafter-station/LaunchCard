@@ -87,3 +87,26 @@
 | CLS — inline unreserved (4x CPU) | Report real value | 0.0916 | **0.0916** | 0 | Documented |
 | Extra timers added for carousel | 0 (shared clock) | 0 | **0** (reuses `clock.ts`, paused offscreen/hidden/hover/focus/reduced-motion) | 0 | Pass |
 
+---
+
+## C3 (7 Themes, Ornaments, Agenda & Cross-Origin) Measurements
+
+### Changes Measured
+
+- Added all 7 themes (`mono`, `aurora`, `glass`, `blueprint`, `pixel`, `andes`, `holo`) in dark & light modes from a single `THEME_PALETTES` source of truth verified mathematically at ≥ 4.5:1 AA contrast (`themes.test.ts`).
+- Added all 3 ornament axes (`backdrop`: `none`/`grid`/`dots`/`noise`, `borderEffect`: `hairline`/`beam`/`gradient`, `cursorEffect`: `none`/`spotlight`/`tilt`) with strict single-active-animation guard (`resolveActiveAnimation`: `cursor` > `beam` > `live` > `none`), animating only `transform` and `opacity`, paused offscreen, when `document.hidden`, and under `prefers-reduced-motion: reduce`.
+- Pointer effects (`tilt`/`spotlight`/`holo`) cache `getBoundingClientRect()` on `pointerenter` (zero layout reads inside `pointermove`) and coalesce updates into a single `requestAnimationFrame`.
+- Added `agenda` format showing chronological upcoming/active launches with big date blocks, logos/monograms, phase pills, and highlighted active launch.
+- Upgraded fixture harness to two distinct origins/ports (`http://localhost:4331` host page loading `<script type="module">` and JSON cross-origin from `http://localhost:<ephemeral>`).
+
+### Results (Before C3 → After C3)
+
+| Metric | Budget | Before (C2) | After (C3) | Delta | Status |
+| --- | --- | --- | --- | --- | --- |
+| Bundle size (`public/v1.js`) | ≤ 15 KB gzip | 25,599 B raw / 8,937 B gzip (8.73 KB) | **38,965 B raw / 12,297 B gzip (12.01 KB)** | +13,366 B raw / +3,360 B gzip | Pass (80.1% of budget; ~3.0 KB headroom left for C4) |
+| Longest main-thread task (Edge cross-origin @ 4x CPU, median 3 runs) | < 50 ms | 0 ms | **0 ms** (0 long tasks) | 0 ms | Pass |
+| CLS — `floating` (4x CPU, cross-origin) | 0 | 0 | **0** | 0 | Pass |
+| CLS — inline reserved `min-height: 365px` (4x CPU, cross-origin) | < 0.1 | 0.0071 | **0.0060** | -0.0011 | Pass |
+| CLS — inline unreserved (4x CPU, cross-origin) | Report real value | 0.0916 | **0.0900** | -0.0016 | Documented |
+
+

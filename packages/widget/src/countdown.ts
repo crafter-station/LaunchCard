@@ -33,4 +33,3 @@ export function formatCountdown(targetMs: number, nowMs: number): string {
   }
   return `${pad2(minutes)}m ${pad2(seconds)}s`;
 }
-

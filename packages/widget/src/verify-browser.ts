@@ -1,3 +1,6 @@
+import { mkdir } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { chromium, type Page } from "@playwright/test";
 import { startFixtureServer } from "../../../tests/fixtures/widget-server";
 
@@ -52,7 +55,8 @@ async function installPerfObservers(page: Page): Promise<void> {
 
 async function measureLateAsyncWidget(
   browser: Awaited<ReturnType<typeof chromium.launch>>,
-  origin: string,
+  hostOrigin: string,
+  apiOrigin: string,
   path: string,
   selector: string,
 ): Promise<PerfReport> {
@@ -67,9 +71,9 @@ async function measureLateAsyncWidget(
     pageErrors.push(err.message);
   });
 
-  await page.route("**/v1.js", (route) => route.abort());
-  await page.goto(`${origin}${path}`, { waitUntil: "load" });
-  await page.unroute("**/v1.js");
+  await page.route("**/v1.js*", (route) => route.abort());
+  await page.goto(`${hostOrigin}${path}`, { waitUntil: "load" });
+  await page.unroute("**/v1.js*");
   await page.waitForTimeout(250);
 
   page.on("request", (req) => {
@@ -83,7 +87,7 @@ async function measureLateAsyncWidget(
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
 
   const metrics = await page.evaluate(
-    async ({ baseOrigin, sel }) => {
+    async ({ widgetOrigin, sel }) => {
       const longTasks: number[] = [];
       let cls = 0;
 
@@ -105,7 +109,7 @@ async function measureLateAsyncWidget(
         }
       }).observe({ type: "layout-shift" });
 
-      await import(`${baseOrigin}/v1.js`);
+      await import(`${widgetOrigin}/v1.js`);
 
       await new Promise<void>((resolve, reject) => {
         const deadline = Date.now() + 10_000;
@@ -131,7 +135,7 @@ async function measureLateAsyncWidget(
         longTaskCount: longTasks.length,
       };
     },
-    { baseOrigin: origin, sel: selector },
+    { widgetOrigin: apiOrigin, sel: selector },
   );
 
   await context.close();
@@ -140,7 +144,7 @@ async function measureLateAsyncWidget(
 
 async function measureFullPage(
   browser: Awaited<ReturnType<typeof chromium.launch>>,
-  origin: string,
+  hostOrigin: string,
   path: string,
   waitSelector: string | null,
 ): Promise<PerfReport> {
@@ -162,7 +166,7 @@ async function measureFullPage(
   });
 
   await installPerfObservers(page);
-  await page.goto(`${origin}${path}`, { waitUntil: "networkidle" });
+  await page.goto(`${hostOrigin}${path}`, { waitUntil: "networkidle" });
 
   if (waitSelector) {
     await page.waitForFunction(
@@ -201,14 +205,23 @@ function assert(condition: boolean, message: string): void {
 
 async function runBenchmarkMedian(
   browser: Awaited<ReturnType<typeof chromium.launch>>,
-  origin: string,
+  hostOrigin: string,
+  apiOrigin: string,
   path: string,
   selector: string,
   runs = 3,
 ): Promise<PerfReport> {
   const samples: PerfReport[] = [];
   for (let i = 0; i < runs; i += 1) {
-    samples.push(await measureLateAsyncWidget(browser, origin, path, selector));
+    samples.push(
+      await measureLateAsyncWidget(
+        browser,
+        hostOrigin,
+        apiOrigin,
+        path,
+        selector,
+      ),
+    );
   }
   const last = samples[samples.length - 1];
   return {
@@ -221,15 +234,27 @@ async function runBenchmarkMedian(
 }
 
 async function main() {
-  const { server, origin } = await startFixtureServer();
+  const server = await startFixtureServer();
+  const { origin: hostOrigin, apiOrigin } = server;
+  assert(
+    hostOrigin !== apiOrigin,
+    `Expected distinct cross-origin ports, got ${hostOrigin} and ${apiOrigin}`,
+  );
+  console.log(
+    `Cross-origin setup: host=${hostOrigin} | widget+API=${apiOrigin}`,
+  );
+
   const browser = await chromium.launch({
     channel: "msedge",
     headless: true,
   });
 
+  const shotsDir = join(tmpdir(), "launch-card-c3-screenshots");
+  await mkdir(shotsDir, { recursive: true });
+
   try {
     console.log(
-      "1. Verifying plain.html (4 formats, states, countdown, next, dismiss)...",
+      "1. Verifying cross-origin plain.html (4 formats, states, countdown, next, dismiss)...",
     );
     {
       const context = await browser.newContext({
@@ -237,8 +262,13 @@ async function main() {
       });
       const page = await context.newPage();
       const errors: string[] = [];
+      const apiRequests: string[] = [];
       page.on("pageerror", (e) => errors.push(e.message));
-      await page.goto(`${origin}/plain.html`, { waitUntil: "networkidle" });
+      page.on("request", (req) => {
+        if (req.url().startsWith(apiOrigin)) apiRequests.push(req.url());
+      });
+
+      await page.goto(`${hostOrigin}/plain.html`, { waitUntil: "networkidle" });
       await page.waitForFunction(() => {
         const ids = [
           "card-vertical",
@@ -252,6 +282,12 @@ async function main() {
           ),
         );
       });
+
+      assert(
+        apiRequests.some((u) => u.includes("/v1.js")) &&
+          apiRequests.some((u) => u.includes("/api/v1/placements/")),
+        "widget must fetch script and placements from cross-origin API server",
+      );
 
       const snapshot = await page.evaluate(() => {
         const read = (id: string) => {
@@ -307,6 +343,11 @@ async function main() {
         "floating live",
       );
 
+      await page.screenshot({
+        path: join(shotsDir, "formats-overview.png"),
+        fullPage: true,
+      });
+
       await page.evaluate(() => {
         const btn = document
           .getElementById("card-floating")
@@ -318,7 +359,7 @@ async function main() {
       );
       assert(dismissedHidden === true, "floating dismisses on click");
       await context.close();
-      console.log("   PASS:", JSON.stringify(snapshot));
+      console.log("   PASS (cross-origin):", JSON.stringify(snapshot));
     }
 
     console.log("2. Verifying aggressive-css.html isolation...");
@@ -327,7 +368,7 @@ async function main() {
       const page = await context.newPage();
       const errors: string[] = [];
       page.on("pageerror", (e) => errors.push(e.message));
-      await page.goto(`${origin}/aggressive-css.html`, {
+      await page.goto(`${hostOrigin}/aggressive-css.html`, {
         waitUntil: "networkidle",
       });
       await page.waitForFunction(() =>
@@ -392,7 +433,7 @@ async function main() {
         if (req.url().includes("/api/v1/placements/")) placementFetches += 1;
       });
 
-      await page.goto(`${origin}/react.html`, { waitUntil: "networkidle" });
+      await page.goto(`${hostOrigin}/react.html`, { waitUntil: "networkidle" });
       await page.waitForFunction(() =>
         Boolean(
           document
@@ -445,7 +486,7 @@ async function main() {
     {
       const dup = await measureFullPage(
         browser,
-        origin,
+        hostOrigin,
         "/double-load.html",
         "#card-dup",
       );
@@ -456,7 +497,7 @@ async function main() {
 
       const res = await measureFullPage(
         browser,
-        origin,
+        hostOrigin,
         "/resilience.html",
         null,
       );
@@ -477,7 +518,9 @@ async function main() {
       const page = await context.newPage();
       const errors: string[] = [];
       page.on("pageerror", (e) => errors.push(e.message));
-      await page.goto(`${origin}/carousel.html`, { waitUntil: "networkidle" });
+      await page.goto(`${hostOrigin}/carousel.html`, {
+        waitUntil: "networkidle",
+      });
       await page.waitForFunction(() =>
         Boolean(
           document
@@ -524,7 +567,7 @@ async function main() {
         reducedMotion: "reduce",
       });
       const reducedPage = await reducedCtx.newPage();
-      await reducedPage.goto(`${origin}/carousel.html`, {
+      await reducedPage.goto(`${hostOrigin}/carousel.html`, {
         waitUntil: "networkidle",
       });
       await reducedPage.waitForFunction(() =>
@@ -556,25 +599,94 @@ async function main() {
     }
 
     console.log(
-      "5. Performance benchmarks with CDP 4x CPU throttling (Edge, median of 3 runs)...",
+      "4c. Verifying themes.html (all 7 themes dark/light + agenda) and capturing screenshots...",
+    );
+    {
+      const context = await browser.newContext({
+        viewport: { width: 820, height: 1400 },
+      });
+      const page = await context.newPage();
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.goto(`${hostOrigin}/themes.html`, {
+        waitUntil: "networkidle",
+      });
+
+      const shotIds = [
+        "shot-mono-dark",
+        "shot-mono-light",
+        "shot-aurora-dark",
+        "shot-aurora-light",
+        "shot-glass-dark",
+        "shot-glass-light",
+        "shot-blueprint-dark",
+        "shot-blueprint-light",
+        "shot-pixel-dark",
+        "shot-pixel-light",
+        "shot-andes-dark",
+        "shot-andes-light",
+        "shot-holo-dark",
+        "shot-holo-light",
+        "shot-agenda-dark",
+        "shot-agenda-andes",
+      ];
+
+      await page.waitForFunction((ids) => {
+        return ids.every((id) => {
+          const el = document
+            .getElementById(id)
+            ?.querySelector("crafter-launch");
+          return Boolean(el?.shadowRoot?.querySelector(".lc-card"));
+        });
+      }, shotIds);
+
+      for (const id of shotIds) {
+        const container = page.locator(`#${id}`);
+        await container.screenshot({
+          path: join(shotsDir, `${id.replace("shot-", "")}.png`),
+        });
+      }
+      await page.screenshot({
+        path: join(shotsDir, "themes-grid.png"),
+        fullPage: true,
+      });
+
+      const agendaRows = await page.evaluate(
+        () =>
+          document
+            .getElementById("shot-agenda-dark")
+            ?.querySelector("crafter-launch")
+            ?.shadowRoot?.querySelectorAll(".lc-ag-row").length ?? 0,
+      );
+      assert(agendaRows === 3, `expected 3 agenda rows, got ${agendaRows}`);
+      assert(errors.length === 0, `themes.html errors: ${errors.join(", ")}`);
+      await context.close();
+      console.log(`   PASS: captured 17 screenshots in ${shotsDir}`);
+    }
+
+    console.log(
+      "5. Performance benchmarks with CDP 4x CPU throttling (Edge, cross-origin, median of 3 runs)...",
     );
     const floatingPerf = await runBenchmarkMedian(
       browser,
-      origin,
+      hostOrigin,
+      apiOrigin,
       "/cls-floating.html",
       "#card-floating",
       3,
     );
     const inlineReservedPerf = await runBenchmarkMedian(
       browser,
-      origin,
+      hostOrigin,
+      apiOrigin,
       "/cls-inline-reserved.html",
       "#card-vertical",
       3,
     );
     const inlineUnreservedPerf = await runBenchmarkMedian(
       browser,
-      origin,
+      hostOrigin,
+      apiOrigin,
       "/cls-inline-unreserved.html",
       "#card-vertical",
       3,
@@ -626,7 +738,7 @@ async function main() {
     console.log("ALL BROWSER CHECKS AND PERFORMANCE BUDGETS PASSED!");
   } finally {
     await browser.close();
-    server.stop(true);
+    server.stop();
   }
 }
 

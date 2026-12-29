@@ -1,5 +1,6 @@
 import {
   type CardSelection,
+  type LaunchPhase,
   type PlacementPayload,
   type ResolvedLaunch,
   selectCards,
@@ -20,13 +21,14 @@ import {
 import { formatCountdown } from "./countdown";
 import { isDismissed, markDismissed } from "./dismiss";
 import { resolveLocale } from "./messages";
-import { renderCard } from "./render";
+import { renderAgenda, renderCard } from "./render";
 import {
   isLocalhostOrigin,
   validatePayload,
   validatePlacementKey,
 } from "./security";
 import { attachStyles } from "./styles";
+import { resolveActiveAnimation } from "./themes";
 
 const MAX_TIMEOUT_MS = 2_147_483_647;
 
@@ -79,6 +81,7 @@ function createController(host: HTMLElement): WidgetController {
   let hovered = false;
   let focused = false;
   let reducedMotion = false;
+  let activePhase: LaunchPhase | null = null;
   let countdownEl: HTMLElement | null = null;
   let activeTargetMs: number | null = null;
   let lastFetchedAt = 0;
@@ -103,7 +106,10 @@ function createController(host: HTMLElement): WidgetController {
     visible: true,
     onTick: (now) => handleTick(now),
     onWake: (now) => handleWake(now),
-    onHide: () => clearRefreshTimer(),
+    onHide: () => {
+      clearRefreshTimer();
+      if (rootNode) rootNode.dataset.anim = "none";
+    },
   };
 
   function abortFetch(): void {
@@ -198,10 +204,25 @@ function createController(host: HTMLElement): WidgetController {
     nextAdvanceAt = now + interval;
   }
 
+  function computeAnim() {
+    if (!payload) return "none" as const;
+    return resolveActiveAnimation({
+      theme: payload.style.theme,
+      borderEffect: payload.style.borderEffect,
+      cursorEffect: payload.style.cursorEffect,
+      phase: activePhase,
+      reducedMotion,
+      visible: clockSub.visible && !isDocumentHidden(),
+    });
+  }
+
   function syncClockNeeds(): void {
     const isFloating = payload?.style.format === "floating";
     clockSub.visible = isFloating ? true : hostVisible;
     clockSub.needsTick = countdownEl !== null || canAutoAdvance();
+    if (rootNode) {
+      rootNode.dataset.anim = computeAnim();
+    }
     updateClockState();
   }
 
@@ -257,12 +278,6 @@ function createController(host: HTMLElement): WidgetController {
       return;
     }
 
-    const resolved = activeItems[carouselIndex] ?? null;
-    if (!resolved) {
-      hideCard();
-      return;
-    }
-
     const locale = resolveLocale(
       host.getAttribute("lang"),
       payload.locale,
@@ -274,37 +289,62 @@ function createController(host: HTMLElement): WidgetController {
     const renderController = new AbortController();
     renderAbort = renderController;
 
-    const placementKey = payload.key;
-    const launchId = resolved.launch.id;
     const format = payload.style.format;
+    let rendered = null;
 
-    const rendered = renderCard({
-      payload,
-      resolved,
-      next: selection?.next ?? null,
-      locale,
-      now,
-      allowLocalhostHttp,
-      onDismiss: () => {
-        markDismissed(placementKey, launchId);
-        syncAndRender(Date.now());
-      },
-      carousel:
-        activeItems.length > 1
-          ? {
-              items: activeItems,
-              activeIndex: carouselIndex,
-              onSelect: (index, shouldFocusDot) => {
-                if (index < 0 || index >= activeItems.length) return;
-                carouselIndex = index;
-                const ts = Date.now();
-                resetAdvanceDeadline(ts);
-                renderActiveSlide(ts, shouldFocusDot);
-              },
-            }
-          : null,
-      signal: renderController.signal,
-    });
+    if (format === "agenda" && selection) {
+      activePhase = selection.current.some((c) => c.phase === "live")
+        ? "live"
+        : null;
+      rendered = renderAgenda({
+        payload,
+        selection,
+        locale,
+        now,
+        allowLocalhostHttp,
+        activeAnim: computeAnim(),
+        signal: renderController.signal,
+      });
+    } else {
+      const resolved = activeItems[carouselIndex] ?? null;
+      if (!resolved) {
+        hideCard();
+        return;
+      }
+      activePhase = resolved.phase;
+      const placementKey = payload.key;
+      const launchId = resolved.launch.id;
+
+      rendered = renderCard({
+        payload,
+        resolved,
+        next: selection?.next ?? null,
+        locale,
+        now,
+        allowLocalhostHttp,
+        activeAnim: computeAnim(),
+        onDismiss: () => {
+          markDismissed(placementKey, launchId);
+          syncAndRender(Date.now());
+        },
+        carousel:
+          activeItems.length > 1
+            ? {
+                items: activeItems,
+                activeIndex: carouselIndex,
+                onSelect: (index, shouldFocusDot) => {
+                  if (index < 0 || index >= activeItems.length) return;
+                  carouselIndex = index;
+                  const ts = Date.now();
+                  resetAdvanceDeadline(ts);
+                  renderActiveSlide(ts, shouldFocusDot);
+                },
+              }
+            : null,
+        signal: renderController.signal,
+      });
+      activeTargetMs = resolved.launch.launchAt;
+    }
 
     if (!rendered) {
       hideCard();
@@ -318,9 +358,8 @@ function createController(host: HTMLElement): WidgetController {
     }
     rootNode = rendered.root;
     countdownEl = rendered.countdownEl;
-    activeTargetMs = resolved.launch.launchAt;
-    const activeFormat = format === "agenda" ? "vertical" : format;
-    host.dataset.format = activeFormat;
+    if (format === "agenda") activeTargetMs = null;
+    host.dataset.format = format;
     host.removeAttribute("hidden");
     syncClockNeeds();
 
@@ -340,6 +379,14 @@ function createController(host: HTMLElement): WidgetController {
     scheduleTransition(nextSelection.changesAt, now);
 
     const format = payload.style.format;
+    if (format === "agenda") {
+      carouselSignature = "";
+      carouselIndex = 0;
+      activeItems = [];
+      renderActiveSlide(now);
+      return;
+    }
+
     const isDismissible = format === "bar" || format === "floating";
     const visibleItems = isDismissible
       ? nextSelection.current.filter(
