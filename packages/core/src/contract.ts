@@ -22,6 +22,8 @@ export const BACKDROPS = ["none", "grid", "dots", "noise"] as const;
 export const BORDER_EFFECTS = ["hairline", "beam", "gradient"] as const;
 export const CURSOR_EFFECTS = ["none", "spotlight", "tilt"] as const;
 
+export const PLACEMENT_KEY_PATTERN = /^[A-Za-z0-9]{16}$/;
+
 export type Locale = (typeof LOCALES)[number];
 export type LaunchPhase = (typeof LAUNCH_PHASES)[number];
 export type RotationMode = (typeof ROTATION_MODES)[number];
@@ -99,6 +101,7 @@ export interface ResolvedLaunch {
   phase: LaunchPhase;
 }
 
+/** `changesAt` is the earliest instant when the selection may change. */
 export interface CardSelection {
   current: ResolvedLaunch[];
   next: LaunchPayload | null;
