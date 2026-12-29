@@ -2,7 +2,7 @@
 
 Widget embebible que muestra los próximos lanzamientos de Crafter Station en Product Hunt dentro de webs, READMEs y apps de escritorio que ya tienen usuarios.
 
-- **Dominio:** `launchcard.muelle.run`
+- **Dominio:** `launchcard.crafter.run`
 - **Despliegue:** Vercel y Neon, en las cuentas de Crafter Station
 - **Primer sitio con la card:** Petdex
 - **Fecha límite:** en producción antes del 3 de febrero de 2027, cuando empieza el teaser del primer lanzamiento
@@ -40,7 +40,7 @@ Con el calendario actual son 7 lanzamientos: con `auto`, Petdex pega el código 
 ### Web: Web Component (opción principal)
 
 ```html
-<script type="module" async src="https://launchcard.muelle.run/v1.js"></script>
+<script type="module" async src="https://launchcard.crafter.run/v1.js"></script>
 <crafter-launch placement="PUBLIC_KEY"></crafter-launch>
 ```
 
@@ -52,8 +52,8 @@ Con el calendario actual son 7 lanzamientos: con `auto`, Petdex pega el código 
 ### README, email o webs sin JavaScript: PNG con enlace
 
 ```html
-<a href="https://launchcard.muelle.run/go/PUBLIC_KEY">
-  <img src="https://launchcard.muelle.run/card/PUBLIC_KEY.png?lang=en" width="420" alt="Next launch by Crafter Station">
+<a href="https://launchcard.crafter.run/go/PUBLIC_KEY">
+  <img src="https://launchcard.crafter.run/card/PUBLIC_KEY.png?lang=en" width="420" alt="Next launch by Crafter Station">
 </a>
 ```
 
@@ -439,7 +439,7 @@ Cada fase empieza cuando la anterior cumple su criterio de cierre.
 
 Puede adelantarse a la fase 5 para llegar al primer lanzamiento.
 
-- [ ] Conectar `launchcard.muelle.run` y los OAuth de producción.
+- [ ] Conectar `launchcard.crafter.run` y los OAuth de producción.
 - [ ] Revisión de seguridad, accesibilidad y límites de peticiones.
 - [ ] Guía `docs/embedding.md`.
 - [ ] Integrar la card en la web de Petdex y revisar su CSP.

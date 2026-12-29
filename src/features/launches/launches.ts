@@ -1,11 +1,14 @@
 import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
+import { isBackgroundUrl } from "@/features/media/backgrounds";
+import { MEDIA_PATH } from "@/features/media/media-path";
 import type { Database } from "@/lib/db/client";
 import { launches, launchTranslations } from "@/lib/db/schema";
 import { emptyToNull, httpsUrl, optionalInteger } from "@/lib/validation";
 import { fromLimaInput, productHuntLaunchAt } from "./launch-date";
 
 const tagline = emptyToNull(z.string().trim().max(120));
+const mediaPath = emptyToNull(z.string().regex(MEDIA_PATH, "Imagen no válida"));
 const productHuntUrl = httpsUrl.refine((value) => {
   const host = URL.parse(value)?.hostname;
   return host === "producthunt.com" || host === "www.producthunt.com";
@@ -39,6 +42,15 @@ export const launchInput = z.object({
       .trim()
       .toLowerCase()
       .regex(/^#[0-9a-f]{6}$/, "Usa un color como #ffc107"),
+  ),
+  logoUrl: mediaPath,
+  coverUrl: emptyToNull(
+    z
+      .string()
+      .refine(
+        (value) => MEDIA_PATH.test(value) || isBackgroundUrl(value),
+        "Imagen no válida",
+      ),
   ),
   teaserDays: optionalInteger(0, 60),
   recapHours: optionalInteger(0, 720),

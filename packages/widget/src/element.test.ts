@@ -35,7 +35,7 @@ function makeLaunch(
       es: { tagline: "Lanzamiento ES", description: null },
       en: { tagline: "Launch EN", description: null },
     },
-    href: "https://launchcard.muelle.run/go/petdex/distilled",
+    href: "https://launchcard.crafter.run/go/petdex/distilled",
     ...overrides,
   };
 }

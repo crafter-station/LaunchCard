@@ -14,7 +14,7 @@ import { db } from "@/lib/db/client";
 const settings = await getSettings(db);
 ---
 
-<PanelLayout title="Ajustes" description="Se aplican a todos los sitios.">
+<PanelLayout title="Ajustes" description="Se aplican a todas las webs y apps.">
   <form
     method="post"
     action={actions.settings.update}
@@ -32,7 +32,7 @@ const settings = await getSettings(db);
         <Input id="recapHours" name="recapHours" type="number" min={0} max={720} required defaultValue={settings.recapHours} />
       </Field>
     </FormSection>
-    <FormSection title="Varios lanzamientos el mismo día">
+    <FormSection title="Varios productos el mismo día">
       <SelectField label="Cómo se reparten" name="rotationMode" value={settings.rotationMode} options={{ carousel: "Carrusel", time_slots: "Turnos por hora", priority: "Solo el de mayor prioridad" }} />
       <Field label="Segundos por producto" name="rotationSeconds" hint="Solo para el carrusel.">
         <Input id="rotationSeconds" name="rotationSeconds" type="number" min={3} max={60} required defaultValue={settings.rotationSeconds} />
@@ -46,7 +46,7 @@ const settings = await getSettings(db);
         <Input id="brandUrl" name="brandUrl" type="url" pattern="https://.*" required defaultValue={settings.brandUrl} />
       </Field>
     </FormSection>
-    <FormSection title="Pausa general" description="Oculta todas las cards en todos los sitios. Puede tardar unos minutos en verse.">
+    <FormSection title="Pausa general" description="Oculta todas las cards en todas las webs y apps. Puede tardar unos minutos en verse.">
       <CheckboxField label="Pausar todo" name="isPaused" checked={settings.isPaused} />
     </FormSection>
     <div class="flex items-center gap-4">

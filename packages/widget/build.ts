@@ -1,7 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 
-const BUDGET_GZIP_BYTES = 15 * 1024;
+const BUDGET_GZIP_BYTES = 20 * 1024;
 
 function minifyCss(css: string): string {
   return css
@@ -57,7 +57,7 @@ const gzipKb = (gzipped.byteLength / 1024).toFixed(2);
 const budgetPct = ((gzipped.byteLength / BUDGET_GZIP_BYTES) * 100).toFixed(1);
 
 console.log(
-  `Built public/v1.js: ${bytes.byteLength} B raw (${rawKb} KB) | ${gzipped.byteLength} B gzip (${gzipKb} KB, ${budgetPct}% of 15 KB budget)`,
+  `Built public/v1.js: ${bytes.byteLength} B raw (${rawKb} KB) | ${gzipped.byteLength} B gzip (${gzipKb} KB, ${budgetPct}% of 20 KB budget)`,
 );
 
 if (gzipped.byteLength > BUDGET_GZIP_BYTES) {

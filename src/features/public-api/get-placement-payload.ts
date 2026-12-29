@@ -74,6 +74,10 @@ function isLocalhostOrigin(origin: string): boolean {
   }
 }
 
+function absoluteMedia(value: string | null, origin: string) {
+  return value?.startsWith("/") ? `${origin}${value}` : value;
+}
+
 export function sanitizePublicUrl(
   value: string | null | undefined,
   allowLocalhostOrigin?: string,
@@ -307,8 +311,14 @@ export async function getPlacementPayload(
       id: item.id,
       slug: item.slug,
       name: item.name,
-      logoUrl: sanitizePublicUrl(item.logo_url, normalizedOrigin),
-      coverUrl: sanitizePublicUrl(item.cover_url, normalizedOrigin),
+      logoUrl: sanitizePublicUrl(
+        absoluteMedia(item.logo_url, normalizedOrigin),
+        normalizedOrigin,
+      ),
+      coverUrl: sanitizePublicUrl(
+        absoluteMedia(item.cover_url, normalizedOrigin),
+        normalizedOrigin,
+      ),
       accentColor: sanitizeHexColor(item.accent_color),
       priority: item.priority,
       teaserAt,

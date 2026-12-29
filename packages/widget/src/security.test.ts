@@ -10,17 +10,17 @@ import {
 
 describe("URL, color, and placement key sanitization", () => {
   test("allows only https URLs without credentials, plus localhost http only when enabled", () => {
-    expect(sanitizeUrl("https://launchcard.muelle.run/go/petdex", false)).toBe(
-      "https://launchcard.muelle.run/go/petdex",
+    expect(sanitizeUrl("https://launchcard.crafter.run/go/petdex", false)).toBe(
+      "https://launchcard.crafter.run/go/petdex",
     );
     expect(
-      sanitizeUrl("https://user:pass@launchcard.muelle.run/go/petdex", false),
+      sanitizeUrl("https://user:pass@launchcard.crafter.run/go/petdex", false),
     ).toBeNull();
     expect(
-      sanitizeUrl("https://user@launchcard.muelle.run/go/petdex", true),
+      sanitizeUrl("https://user@launchcard.crafter.run/go/petdex", true),
     ).toBeNull();
     expect(
-      sanitizeUrl("http://launchcard.muelle.run/go/petdex", false),
+      sanitizeUrl("http://launchcard.crafter.run/go/petdex", false),
     ).toBeNull();
     expect(sanitizeUrl("http://localhost:4331/go/petdex", false)).toBeNull();
     expect(sanitizeUrl("http://localhost:4331/go/petdex", true)).toBe(
@@ -35,7 +35,7 @@ describe("URL, color, and placement key sanitization", () => {
   test("detects localhost origins", () => {
     expect(isLocalhostOrigin("http://localhost:4331")).toBe(true);
     expect(isLocalhostOrigin("http://127.0.0.1:4331")).toBe(true);
-    expect(isLocalhostOrigin("https://launchcard.muelle.run")).toBe(false);
+    expect(isLocalhostOrigin("https://launchcard.crafter.run")).toBe(false);
     expect(isLocalhostOrigin("not-a-url")).toBe(false);
   });
 
@@ -94,7 +94,7 @@ describe("validatePayload", () => {
             es: { tagline: "Resumen IA", description: null },
             en: { tagline: "AI summaries", description: null },
           },
-          href: "https://launchcard.muelle.run/go/petdex/distilled",
+          href: "https://launchcard.crafter.run/go/petdex/distilled",
         },
         { broken: true },
       ],

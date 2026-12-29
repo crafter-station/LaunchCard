@@ -1,5 +1,6 @@
 ---
 import { NextLaunchPreview } from "@/components/editor/next-launch-preview";
+import HowItWorks from "@/components/how-it-works.astro";
 import LaunchRow from "@/components/launch-row.astro";
 import { listTotals } from "@/features/analytics/totals";
 import { productHuntDay } from "@/features/launches/launch-date";
@@ -21,10 +22,10 @@ const upcoming = launches.filter(({ launchAt }) => launchAt.getTime() > now);
 const drafts = upcoming.filter(({ status }) => status === "draft");
 const { teaserDays, liveHours, recapHours, brandName } = settings;
 const stats = [
-  { label: "Próximos lanzamientos", value: upcoming.length },
+  { label: "Próximos productos", value: upcoming.length },
   { label: "Sin publicar", value: drafts.length },
   {
-    label: "Sitios activos",
+    label: "Webs y apps activas",
     value: placements.filter(({ isActive }) => isActive).length,
   },
   {
@@ -48,6 +49,7 @@ const stats = [
       </p>
     )
   }
+  <HowItWorks />
   <dl
     class="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border lg:grid-cols-4"
   >
@@ -67,7 +69,7 @@ const stats = [
   >
     <section>
       <h2 class="mb-3 flex items-center justify-between font-semibold text-base">
-        Próximos lanzamientos
+        Próximos productos
         <a
           href="/launches"
           class="font-normal text-muted-foreground text-sm hover:text-foreground"
@@ -77,7 +79,7 @@ const stats = [
       {
         upcoming.length === 0 ? (
           <p class="rounded-xl border border-dashed p-12 text-center text-muted-foreground text-sm">
-            No hay lanzamientos programados.
+            No hay productos programados.
           </p>
         ) : (
           <ul class="divide-y overflow-hidden rounded-xl border bg-card">
@@ -88,6 +90,7 @@ const stats = [
                   name={launch.name}
                   launchAt={launch.launchAt}
                   accentColor={launch.accentColor}
+                  logoUrl={launch.logoUrl}
                   tagline={launch.taglineEs}
                   status={describeLaunch(launch, settings, now)}
                 />
@@ -106,10 +109,12 @@ const stats = [
             settings={{ teaserDays, liveHours, recapHours, brandName }}
             launches={upcoming
               .slice(0, 2)
-              .map(({ name, launchAt, accentColor, taglineEs, taglineEn }) => ({
+              .map(({ name, launchAt, accentColor, logoUrl, coverUrl, taglineEs, taglineEn }) => ({
                 name,
                 day: productHuntDay(launchAt),
                 accentColor,
+                logoUrl,
+                coverUrl,
                 taglineEs,
                 taglineEn,
               }))}

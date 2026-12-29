@@ -1,11 +1,22 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import {
   LOCALES,
   type Locale,
   type PlacementPayload,
   selectCards,
 } from "@launch-card/core";
+import {
+  createArt,
+  createSeal,
+  resolveAccent,
+  toSvgText,
+} from "@launch-card/widget/art";
+import { formatDayMonth } from "@launch-card/widget/messages";
 import { createElement } from "react";
 import { type ImageSource, render } from "takumi-js";
+import { readImage } from "@/features/media/media";
+import { MEDIA_PATH } from "@/features/media/media-path";
 import {
   type CacheSetterOptions,
   getPlacementPayload,
@@ -15,8 +26,20 @@ import type { Database } from "@/lib/db/client";
 import { LaunchCardImage } from "./launch-card";
 import { type FetchLike, fetchSafeImage } from "./safe-image";
 
+// The Vercel adapter ships these files with the function (see astro.config.ts).
+const CRAFTER_FONTS = [
+  { name: "Crafter Sans", weight: 500, file: "crafter-sans-500" },
+  { name: "Crafter Sans Text", weight: 400, file: "crafter-sans-text-400" },
+  { name: "Crafter Sans Text", weight: 600, file: "crafter-sans-text-600" },
+].map(({ name, weight, file }) => ({
+  key: file,
+  name,
+  weight,
+  data: () => readFile(join(process.cwd(), "public/fonts", `${file}.woff2`)),
+}));
+
 export const CARD_IMAGE_WIDTH = 840;
-export const CARD_IMAGE_HEIGHT = 440;
+export const CARD_IMAGE_HEIGHT = 680;
 
 const NO_STORE_HEADERS: Record<string, string> = {
   "Cache-Control": "no-store",
@@ -85,7 +108,6 @@ export async function renderPlacementCardPng(options: {
   const displayLaunch = active?.launch ?? selection.next ?? null;
   const displayPhase =
     active?.phase ?? (selection.next !== null ? "teaser" : null);
-  const displayNext = active !== null ? selection.next : null;
 
   const [logoBytes, coverBytes] =
     displayLaunch !== null
@@ -110,16 +132,59 @@ export async function renderPlacementCardPng(options: {
     sources.push({ src: coverSrc, data: coverBytes });
   }
 
+  let artSrc: string | null = null;
+  let sealSrc: string | null = null;
+  if (displayLaunch !== null && displayPhase !== null) {
+    const { theme, accentColor } = payload.style;
+    const light = payload.style.colorScheme === "light";
+    const accent = resolveAccent(
+      theme,
+      displayLaunch.accentColor ?? accentColor,
+      light,
+    );
+    const encoder = new TextEncoder();
+    const { day, month } = formatDayMonth(locale, displayLaunch.launchAt);
+    artSrc = "launch-art";
+    sealSrc = "launch-seal";
+    sources.push(
+      {
+        src: artSrc,
+        data: encoder.encode(
+          toSvgText(
+            createArt({
+              theme,
+              accent,
+              seed: displayLaunch.slug,
+              phase: displayPhase,
+              light,
+            }),
+          ),
+        ),
+      },
+      {
+        src: sealSrc,
+        data: encoder.encode(
+          toSvgText(
+            displayPhase === "live"
+              ? createSeal(accent, "LIVE", "")
+              : createSeal(accent, day, month),
+          ),
+        ),
+      },
+    );
+  }
+
   const element = createElement(LaunchCardImage, {
     launch: displayLaunch,
     phase: displayPhase,
-    next: displayNext,
     style: payload.style,
     brand: payload.brand,
     locale,
     nowMs,
     logoSrc,
     coverSrc,
+    artSrc,
+    sealSrc,
   });
 
   // Disable Takumi's own network fetching and emoji CDN lookups so every
@@ -129,6 +194,7 @@ export async function renderPlacementCardPng(options: {
     height: CARD_IMAGE_HEIGHT,
     format: "png",
     emoji: false,
+    ...(payload.style.theme === "crafter" && { fonts: CRAFTER_FONTS }),
     images: {
       sources,
       allowUrl: () => false,
@@ -137,6 +203,25 @@ export async function renderPlacementCardPng(options: {
   });
 
   return new Uint8Array(png);
+}
+
+/** Stored images come straight from the database instead of a request to this same site. */
+function withStoredMedia(
+  db: Database,
+  siteOrigin: string,
+  fetchImpl: FetchLike = fetch,
+): FetchLike {
+  return async (input, init) => {
+    const url = new URL(String(input));
+    const id = url.pathname.match(MEDIA_PATH)?.[1];
+    if (url.origin !== siteOrigin || !id) return fetchImpl(input, init);
+    const data = await readImage(db, id);
+    return data
+      ? new Response(new Uint8Array(data), {
+          headers: { "Content-Type": "image/webp" },
+        })
+      : new Response(null, { status: 404 });
+  };
 }
 
 export async function handleCardImageRequest(options: {
@@ -204,7 +289,7 @@ export async function handleCardImageRequest(options: {
       siteOrigin,
       locale,
       now,
-      fetchImpl,
+      fetchImpl: withStoredMedia(db, siteOrigin, fetchImpl),
     });
   } catch (error) {
     logError("Failed to render card PNG", error);

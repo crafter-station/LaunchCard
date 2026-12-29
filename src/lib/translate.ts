@@ -1,5 +1,6 @@
-const ENDPOINT = "https://ai-gateway.vercel.sh/v1/chat/completions";
-const MODEL = "anthropic/claude-haiku-5.5";
+const ENDPOINT =
+  "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
+const MODEL = "gemini-3.5-flash-lite";
 const MAX_LENGTH = 120;
 
 const INSTRUCTIONS =
@@ -18,7 +19,7 @@ export async function translateTagline(
     },
     body: JSON.stringify({
       model: MODEL,
-      max_tokens: 100,
+      max_tokens: 400,
       messages: [
         { role: "system", content: INSTRUCTIONS },
         { role: "user", content: text },

@@ -18,8 +18,9 @@ import {
   subscribeClock,
   updateClockState,
 } from "./clock";
-import { formatCountdown } from "./countdown";
+import { updateCountdown } from "./countdown";
 import { isDismissed, markDismissed } from "./dismiss";
+import { loadThemeFonts } from "./fonts";
 import { resolveLocale } from "./messages";
 import { renderAgenda, renderCard } from "./render";
 import {
@@ -299,6 +300,7 @@ function createController(host: HTMLElement): WidgetController {
     const renderController = new AbortController();
     renderAbort = renderController;
 
+    loadThemeFonts(host.ownerDocument, payload.style.theme, scriptOrigin);
     const format = payload.style.format;
     let rendered = null;
     let trackedLaunchId: string | null = null;
@@ -452,7 +454,7 @@ function createController(host: HTMLElement): WidgetController {
       return;
     }
     if (countdownEl && activeTargetMs !== null) {
-      countdownEl.textContent = formatCountdown(activeTargetMs, now);
+      updateCountdown(countdownEl, activeTargetMs, now);
     }
     if (canAutoAdvance() && now >= nextAdvanceAt) {
       carouselIndex = stepCarouselIndex(carouselIndex, activeItems.length, 1);

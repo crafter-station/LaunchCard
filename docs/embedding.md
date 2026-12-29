@@ -9,7 +9,7 @@ Launch Card lets you add a single snippet to your website, README, or desktop ap
 Paste the script and custom element once anywhere in your HTML. Replace `YOUR_PLACEMENT_KEY` with the 16-character alphanumeric placement key provided by the Core team.
 
 ```html
-<script type="module" async src="https://launchcard.muelle.run/v1.js"></script>
+<script type="module" async src="https://launchcard.crafter.run/v1.js"></script>
 <crafter-launch placement="YOUR_PLACEMENT_KEY"></crafter-launch>
 ```
 
@@ -47,7 +47,7 @@ Load the module script once in your root layout (`<head>`), then render `<crafte
 
 ```tsx
 // app/layout.tsx (or index.html)
-<script type="module" async src="https://launchcard.muelle.run/v1.js" />
+<script type="module" async src="https://launchcard.crafter.run/v1.js" />
 ```
 
 ```tsx
@@ -89,7 +89,7 @@ declare module "react" {
 // src/layouts/Layout.astro
 ---
 <head>
-  <script type="module" async src="https://launchcard.muelle.run/v1.js"></script>
+  <script type="module" async src="https://launchcard.crafter.run/v1.js"></script>
 </head>
 
 <div style="max-width: 340px; min-height: 365px;">
@@ -101,7 +101,7 @@ declare module "react" {
 
 ```html
 <!-- index.html -->
-<script type="module" async src="https://launchcard.muelle.run/v1.js"></script>
+<script type="module" async src="https://launchcard.crafter.run/v1.js"></script>
 ```
 
 ```vue
@@ -121,9 +121,9 @@ Configure Vue's compiler so it treats `crafter-launch` as a native custom elemen
 Use the static PNG endpoint wrapped in the `/go/` redirect link. PNG is used instead of SVG because email clients and strict sanitizers block SVG.
 
 ```html
-<a href="https://launchcard.muelle.run/go/YOUR_PLACEMENT_KEY">
+<a href="https://launchcard.crafter.run/go/YOUR_PLACEMENT_KEY">
   <img
-    src="https://launchcard.muelle.run/card/YOUR_PLACEMENT_KEY.png?lang=en"
+    src="https://launchcard.crafter.run/card/YOUR_PLACEMENT_KEY.png?lang=en"
     width="420"
     alt="Upcoming launch by Crafter Station"
   />
@@ -139,7 +139,7 @@ Note: GitHub proxies README images through Camo with its own cache TTL, so sched
 For Tauri, Electron, or native desktop apps (such as Muelle), **do not load remote scripts into privileged windows**. Fetch the public JSON endpoint directly and render the card with your native UI, opening `launch.href` in the user's system browser:
 
 ```http
-GET https://launchcard.muelle.run/api/v1/placements/YOUR_PLACEMENT_KEY
+GET https://launchcard.crafter.run/api/v1/placements/YOUR_PLACEMENT_KEY
 ```
 
 - Open CORS (`Access-Control-Allow-Origin: *`), no cookies or credentials.
@@ -154,18 +154,18 @@ If your website enforces a strict `Content-Security-Policy` header, add the foll
 
 | Directive | Value to Allow | Purpose |
 | --- | --- | --- |
-| `script-src` | `https://launchcard.muelle.run` | Loads `/v1.js` as a cross-origin ES module (`Access-Control-Allow-Origin: *`). |
-| `connect-src` | `https://launchcard.muelle.run` | Fetches `/api/v1/placements/:key` and sends sampled impressions to `/api/v1/events`. |
-| `img-src` | `https://launchcard.muelle.run https://*.public.blob.vercel-storage.com` | Loads brand icons and uploaded product logos/covers. |
+| `script-src` | `https://launchcard.crafter.run` | Loads `/v1.js` as a cross-origin ES module (`Access-Control-Allow-Origin: *`). |
+| `connect-src` | `https://launchcard.crafter.run` | Fetches `/api/v1/placements/:key` and sends sampled impressions to `/api/v1/events`. |
+| `img-src` | `https://launchcard.crafter.run https://*.public.blob.vercel-storage.com` | Loads brand icons and uploaded product logos/covers. |
 
 ### Example CSP Header
 
 ```http
 Content-Security-Policy:
   default-src 'self';
-  script-src 'self' https://launchcard.muelle.run;
-  connect-src 'self' https://launchcard.muelle.run;
-  img-src 'self' https://launchcard.muelle.run https://*.public.blob.vercel-storage.com;
+  script-src 'self' https://launchcard.crafter.run;
+  connect-src 'self' https://launchcard.crafter.run;
+  img-src 'self' https://launchcard.crafter.run https://*.public.blob.vercel-storage.com;
   style-src 'self';
 ```
 

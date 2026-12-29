@@ -113,3 +113,13 @@ describe("launch lifecycle", () => {
     ).rejects.toThrow("Ya existe");
   });
 });
+
+test("accepts only stored images and suggested backgrounds as cover", () => {
+  const cover = (coverUrl: string) =>
+    launchInput.safeParse({ ...form, coverUrl }).success;
+  expect(cover("/backgrounds/silk.webp")).toBe(true);
+  expect(cover(`/media/${"a".repeat(64)}.webp`)).toBe(true);
+  expect(cover("/backgrounds/../secret.webp")).toBe(false);
+  expect(cover("//evil.example/x.webp")).toBe(false);
+  expect(cover("https://evil.example/x.webp")).toBe(false);
+});

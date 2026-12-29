@@ -1,4 +1,5 @@
 ---
+import HowItWorks from "@/components/how-it-works.astro";
 import LaunchRow from "@/components/launch-row.astro";
 import { buttonVariants } from "@/components/ui/button";
 import { describeLaunch } from "@/features/launches/launch-status";
@@ -22,17 +23,18 @@ const months = Map.groupBy(launches, ({ launchAt }) =>
 ---
 
 <PanelLayout
-  title="Lanzamientos"
-  description="Horas de Lima. Solo los publicados aparecen en las cards."
+  title="Productos"
+  description="Lo que se anuncia en las cards. Las horas son de Lima."
 >
   <a slot="actions" href="/launches/new" class={buttonVariants()}>
     <span aria-hidden="true" class="icon-[lucide--plus] size-4"></span>
-    Nuevo lanzamiento
+    Nuevo producto
   </a>
+  <HowItWorks current={1} />
   {
     launches.length === 0 && (
       <p class="rounded-xl border border-dashed p-12 text-center text-muted-foreground text-sm">
-        Aún no hay lanzamientos. Crea el primero.
+        Aún no hay productos. Crea el primero.
       </p>
     )
   }
@@ -50,6 +52,7 @@ const months = Map.groupBy(launches, ({ launchAt }) =>
                 name={launch.name}
                 launchAt={launch.launchAt}
                 accentColor={launch.accentColor}
+                logoUrl={launch.logoUrl}
                 tagline={launch.taglineEs}
                 status={describeLaunch(launch, settings, now)}
               />

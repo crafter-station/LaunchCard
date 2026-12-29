@@ -16,8 +16,8 @@ function createLaunch(overrides: Partial<LaunchPayload> = {}): LaunchPayload {
     id: "l1",
     slug: "distilled",
     name: "Distilled",
-    logoUrl: "https://launchcard.muelle.run/logo.png",
-    coverUrl: "https://launchcard.muelle.run/cover.png",
+    logoUrl: "https://launchcard.crafter.run/logo.png",
+    coverUrl: "https://launchcard.crafter.run/cover.png",
     accentColor: "#ff6154",
     priority: 1,
     teaserAt: 1_000,
@@ -28,7 +28,7 @@ function createLaunch(overrides: Partial<LaunchPayload> = {}): LaunchPayload {
       es: { tagline: "<img src=x onerror=alert(1)>", description: null },
       en: { tagline: "<b>Safe text</b>", description: null },
     },
-    href: "https://launchcard.muelle.run/go/petdex/distilled",
+    href: "https://launchcard.crafter.run/go/petdex/distilled",
     ...overrides,
   };
 }
@@ -47,8 +47,8 @@ function createPayload(
     brand: {
       name: "Crafter Station",
       url: "https://crafter.run",
-      logoLightUrl: "https://launchcard.muelle.run/brand/icon-light.svg",
-      logoDarkUrl: "https://launchcard.muelle.run/brand/icon-dark.svg",
+      logoLightUrl: "https://launchcard.crafter.run/brand/icon-light.svg",
+      logoDarkUrl: "https://launchcard.crafter.run/brand/icon-dark.svg",
     },
     launches: [launch],
     ...overrides,
@@ -112,7 +112,7 @@ describe("renderCard", () => {
 
     expect(result).not.toBeNull();
     if (!result) return;
-    expect(result.root.style.getPropertyValue("--lc-accent")).toBe("");
+    expect(result.root.style.getPropertyValue("--lc-accent")).toBe("#fafafa");
     expect(result.root.querySelector(".lc-name")?.textContent).toBe(
       "<img src=x onerror=alert(0)>",
     );
@@ -131,7 +131,7 @@ describe("renderCard", () => {
     for (const badHref of [
       "javascript:alert(1)",
       "data:text/html,<script>alert(1)</script>",
-      "https://user:pass@launchcard.muelle.run/go/petdex",
+      "https://user:pass@launchcard.crafter.run/go/petdex",
     ]) {
       const { payload, launch } = createPayload({}, { href: badHref });
       const controller = new AbortController();

@@ -1,5 +1,5 @@
 import { actions } from "astro:actions";
-import { type CardStyle, DEFAULT_CARD_STYLE } from "@launch-card/core";
+import type { CardStyle } from "@launch-card/core";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,7 @@ import {
   BORDERS,
   CURSORS,
   FORMATS,
+  radiusFor,
   SCHEMES,
 } from "./style-options";
 import { ThemePicker } from "./theme-picker";
@@ -50,6 +51,8 @@ const SAMPLE: PreviewLaunch = {
   name: "Distilled",
   day: "",
   accentColor: null,
+  logoUrl: null,
+  coverUrl: null,
   taglineEs: "Resume textos largos en segundos",
   taglineEn: "Summarize long texts in seconds",
 };
@@ -163,10 +166,10 @@ export function PlacementEditor({
               aria-hidden="true"
               className="icon-[lucide--arrow-left] size-4"
             />
-            Sitios
+            Webs y apps
           </a>
           <h1 className="font-semibold text-2xl tracking-tight">
-            {draft.name || "Nuevo sitio"}
+            {draft.name || "Agregar web o app"}
           </h1>
         </div>
         <div className="flex items-center gap-4">
@@ -212,7 +215,7 @@ export function PlacementEditor({
               </div>
             </EditorSection>
           )}
-          <EditorSection icon="icon-[lucide--globe]" title="Sitio">
+          <EditorSection icon="icon-[lucide--globe]" title="Web o app">
             <EditorField label="Nombre" htmlFor="name">
               <Input
                 id="name"
@@ -225,7 +228,7 @@ export function PlacementEditor({
             </EditorField>
             <EditorField label="Dónde se mostrará">
               <Segmented
-                label="Tipo de sitio"
+                label="Tipo"
                 value={draft.kind}
                 choices={[
                   { value: "web", label: "Web", icon: "icon-[lucide--globe]" },
@@ -267,7 +270,7 @@ export function PlacementEditor({
             </EditorField>
             <Toggle
               id="isActive"
-              label="Mostrar la card en este sitio"
+              label="Mostrar la card en esta web o app"
               checked={draft.isActive}
               onChange={(isActive) => update({ isActive })}
             />
@@ -275,7 +278,7 @@ export function PlacementEditor({
 
           <EditorSection
             icon="icon-[lucide--rocket]"
-            title="Lanzamientos"
+            title="Productos que muestra"
             description="Los nuevos entran solos, salvo que elijas cuáles."
           >
             <Segmented
@@ -315,7 +318,7 @@ export function PlacementEditor({
                 })}
                 {launches.length === 0 && (
                   <p className="text-muted-foreground text-sm">
-                    Todavía no hay lanzamientos próximos.
+                    Todavía no hay productos próximos.
                   </p>
                 )}
               </div>
@@ -338,14 +341,10 @@ export function PlacementEditor({
             <EditorField label="Tema">
               <ThemePicker
                 value={style.theme}
-                scheme={style.colorScheme === "light" ? "light" : "dark"}
                 onChange={(theme) =>
                   restyle({
                     theme,
-                    radius:
-                      theme === "pixel"
-                        ? 0
-                        : style.radius || DEFAULT_CARD_STYLE.radius,
+                    radius: radiusFor(theme, style.radius),
                   })
                 }
               />
@@ -425,7 +424,7 @@ export function PlacementEditor({
               />
               <Toggle
                 id="showNext"
-                label="Siguiente lanzamiento"
+                label="Siguiente producto"
                 checked={style.showNext}
                 onChange={(showNext) => restyle({ showNext })}
               />

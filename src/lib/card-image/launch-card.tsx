@@ -6,17 +6,24 @@ import type {
   LaunchPhase,
   Locale,
 } from "@launch-card/core";
+import {
+  POSTER_THEMES,
+  readableOn,
+  resolveAccent,
+} from "@launch-card/widget/art";
+import { THEME_PALETTES } from "@launch-card/widget/themes";
 
 export interface LaunchCardImageProps {
   launch: LaunchPayload | null;
   phase: LaunchPhase | null;
-  next: LaunchPayload | null;
   style: CardStyle;
   brand: BrandPayload | null;
   locale: Locale;
   nowMs: number;
   logoSrc: string | null;
   coverSrc: string | null;
+  artSrc: string | null;
+  sealSrc: string | null;
 }
 
 interface Palette {
@@ -66,6 +73,19 @@ function resolvePalette(
       };
 
   switch (theme) {
+    case "crafter": {
+      const { bg, surface, border, fg, muted } =
+        THEME_PALETTES.crafter[isLight ? "light" : "dark"];
+      return {
+        bg,
+        surface,
+        border,
+        text: fg,
+        muted,
+        pillBg: bg,
+        pillText: fg,
+      };
+    }
     case "aurora":
       return {
         ...base,
@@ -151,18 +171,6 @@ function getStatusLabel(
     : `${short} on Product Hunt`;
 }
 
-function getNextLine(
-  next: LaunchPayload,
-  nowMs: number,
-  locale: Locale,
-): string {
-  const diff = utcDayDiff(next.launchAt, nowMs);
-  if (diff === 1) {
-    return locale === "es" ? `Mañana: ${next.name}` : `Tomorrow: ${next.name}`;
-  }
-  return `${formatShortDate(next.launchAt, locale)}: ${next.name}`;
-}
-
 function truncate(text: string, maxLen: number): string {
   if (text.length <= maxLen) return text;
   return `${text.slice(0, maxLen - 1).trimEnd()}…`;
@@ -171,18 +179,25 @@ function truncate(text: string, maxLen: number): string {
 export function LaunchCardImage({
   launch,
   phase,
-  next,
   style,
   brand,
   locale,
   nowMs,
   logoSrc,
   coverSrc,
+  artSrc,
+  sealSrc,
 }: LaunchCardImageProps) {
   const isLight = style.colorScheme === "light";
-  const accent = launch?.accentColor ?? style.accentColor ?? "#f59e0b";
+  const accent = resolveAccent(
+    style.theme,
+    launch?.accentColor ?? style.accentColor,
+    isLight,
+  );
+  const poster = POSTER_THEMES.includes(style.theme);
   const palette = resolvePalette(style.theme, isLight, accent);
-  const borderRadius = style.theme === "pixel" ? 0 : Math.min(24, style.radius);
+  const square = style.theme === "pixel" || style.theme === "crafter";
+  const borderRadius = square ? 0 : Math.min(24, style.radius);
   const ctaText =
     locale === "es" ? "Ver en Product Hunt" : "View on Product Hunt";
 
@@ -225,176 +240,193 @@ export function LaunchCardImage({
     );
   }
 
-  const statusText = getStatusLabel(phase, launch.launchAt, nowMs, locale);
-  const tagline = truncate(launch.copy[locale].tagline, 110);
+  const tagline = truncate(launch.copy[locale].tagline, 90);
   const initial = launch.name.trim().charAt(0).toUpperCase() || "C";
-  const hasCover = style.showCover && coverSrc !== null;
+  const cardColor = palette.bg;
 
   return (
     <div
       style={{
+        fontFamily: style.theme === "crafter" ? "Crafter Sans Text" : undefined,
+        position: "relative",
         width: "100%",
         height: "100%",
         display: "flex",
         flexDirection: "column",
-        justifyContent: "space-between",
-        padding: 40,
-        backgroundColor: palette.bg,
-        backgroundImage: palette.bgImage,
-        border: `2px solid ${palette.border}`,
-        borderRadius,
+        backgroundColor: cardColor,
+        border: poster ? `2px solid ${palette.border}` : `5px solid ${accent}`,
+        borderRadius: square ? 0 : style.radius * 2,
+        overflow: "hidden",
         color: palette.text,
       }}
     >
+      <img
+        src={coverSrc ?? artSrc ?? ""}
+        alt=""
+        style={{
+          width: "100%",
+          height: poster ? 480 : 340,
+          objectFit: "cover",
+          objectPosition: poster && coverSrc === null ? "top" : "center",
+        }}
+      />
+      {poster && (
+        <div
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            width: "100%",
+            height: 484,
+            backgroundImage: `linear-gradient(${hexToRgba(cardColor, 0)} 22%, ${cardColor} 88%)`,
+          }}
+        />
+      )}
       <div
         style={{
+          position: "absolute",
+          top: 26,
+          left: 26,
           display: "flex",
           alignItems: "center",
-          justifyContent: "space-between",
+          gap: 14,
+          padding: "12px 24px",
+          backgroundColor: "rgba(8,8,12,0.8)",
+          borderRadius: square ? 0 : 999,
+          color: "#ffffff",
+          fontSize: 25,
+          fontWeight: 600,
         }}
       >
         <div
           style={{
+            width: 16,
+            height: 16,
+            borderRadius: 999,
+            backgroundColor: accent,
+          }}
+        />
+        {getStatusLabel(phase, launch.launchAt, nowMs, locale)}
+      </div>
+      {sealSrc !== null && !poster && (
+        <img
+          src={sealSrc}
+          alt=""
+          style={{
+            position: "absolute",
+            top: 232,
+            right: 34,
+            width: 212,
+            height: 212,
+            transform: "rotate(9deg)",
+          }}
+        />
+      )}
+      <div
+        style={{
+          position: "absolute",
+          top: 262,
+          left: 40,
+          display: "flex",
+          width: 160,
+          height: 160,
+          alignItems: "center",
+          justifyContent: "center",
+          overflow: "hidden",
+          border: poster ? "none" : `9px solid ${cardColor}`,
+          borderRadius: square ? 0 : 42,
+          backgroundColor: accent,
+          color: readableOn(accent),
+          fontSize: 86,
+          fontWeight: 800,
+        }}
+      >
+        {logoSrc !== null ? (
+          <img
+            src={logoSrc}
+            alt=""
+            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+          />
+        ) : (
+          initial
+        )}
+      </div>
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          gap: 12,
+          position: "absolute",
+          top: 440,
+          left: 0,
+          right: 0,
+          padding: "0 44px",
+        }}
+      >
+        <span
+          style={{
+            fontFamily: style.theme === "crafter" ? "Crafter Sans" : undefined,
+            fontSize: 64,
+            fontWeight: style.theme === "crafter" ? 500 : 800,
+            letterSpacing: "-0.03em",
+            lineHeight: 1.05,
+          }}
+        >
+          {poster && style.theme !== "mono" && style.theme !== "crafter"
+            ? truncate(launch.name, 20).toUpperCase()
+            : truncate(launch.name, 22)}
+        </span>
+        <span style={{ fontSize: 30, lineHeight: 1.35, color: palette.muted }}>
+          {tagline}
+        </span>
+      </div>
+      <div
+        style={{
+          position: "absolute",
+          bottom: 0,
+          left: 0,
+          right: 0,
+          height: 84,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          paddingLeft: 44,
+          borderTop: `2px solid ${palette.border}`,
+          fontSize: 25,
+        }}
+      >
+        <span
+          style={{
             display: "flex",
             alignItems: "center",
-            gap: 10,
-            padding: "8px 16px",
-            backgroundColor: palette.surface,
-            border: `1px solid ${palette.border}`,
-            borderRadius: style.theme === "pixel" ? 0 : 999,
+            gap: 14,
+            fontWeight: 700,
           }}
         >
           <div
             style={{
-              width: 10,
-              height: 10,
-              borderRadius: style.theme === "pixel" ? 0 : 999,
-              backgroundColor: phase === "live" ? "#22c55e" : accent,
+              width: 20,
+              height: 17,
+              backgroundColor: accent,
+              clipPath: "polygon(50% 0, 100% 100%, 0 100%)",
             }}
           />
-          <span style={{ fontSize: 19, fontWeight: 500, color: palette.text }}>
-            {statusText}
-          </span>
-        </div>
-
-        {brand !== null && (
-          <span style={{ fontSize: 18, fontWeight: 500, color: palette.muted }}>
-            {truncate(brand.name, 28)}
-          </span>
-        )}
-      </div>
-
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 28,
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: 16,
-            flex: 1,
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
-            {logoSrc !== null ? (
-              <img
-                src={logoSrc}
-                width={64}
-                height={64}
-                alt=""
-                style={{
-                  width: 64,
-                  height: 64,
-                  borderRadius: style.theme === "pixel" ? 0 : 14,
-                  objectFit: "cover",
-                  border: `1px solid ${palette.border}`,
-                }}
-              />
-            ) : (
-              <div
-                style={{
-                  width: 64,
-                  height: 64,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  borderRadius: style.theme === "pixel" ? 0 : 14,
-                  backgroundColor: hexToRgba(accent, isLight ? 0.16 : 0.24),
-                  border: `1px solid ${hexToRgba(accent, 0.55)}`,
-                  color: palette.text,
-                  fontSize: 30,
-                  fontWeight: 700,
-                }}
-              >
-                {initial}
-              </div>
-            )}
-
-            <span style={{ fontSize: 48, fontWeight: 700, lineHeight: 1.08 }}>
-              {truncate(launch.name, 24)}
-            </span>
-          </div>
-
-          {tagline.length > 0 && (
-            <span
-              style={{
-                fontSize: 22,
-                lineHeight: 1.35,
-                color: palette.muted,
-              }}
-            >
-              {tagline}
-            </span>
-          )}
-        </div>
-
-        {hasCover && (
-          <img
-            src={coverSrc}
-            width={230}
-            height={160}
-            alt=""
-            style={{
-              width: 230,
-              height: 160,
-              borderRadius: style.theme === "pixel" ? 0 : 14,
-              objectFit: "cover",
-              border: `1px solid ${palette.border}`,
-            }}
-          />
-        )}
-      </div>
-
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            padding: "11px 22px",
-            backgroundColor: palette.pillBg,
-            color: palette.pillText,
-            borderRadius: style.theme === "pixel" ? 0 : 10,
-            fontSize: 19,
-            fontWeight: 600,
-          }}
-        >
           {ctaText}
-        </div>
-
-        {style.showNext && next !== null && (
-          <span style={{ fontSize: 18, fontWeight: 500, color: palette.muted }}>
-            {truncate(getNextLine(next, nowMs, locale), 34)}
+        </span>
+        {brand !== null && (
+          <span
+            style={{
+              height: "100%",
+              display: "flex",
+              alignItems: "center",
+              padding: "0 40px",
+              borderTopLeftRadius: square ? 0 : 36,
+              backgroundColor: palette.pillBg,
+              color: palette.pillText,
+              fontWeight: 600,
+            }}
+          >
+            {`${locale === "es" ? "Por" : "By"} ${truncate(brand.name, 24)}`}
           </span>
         )}
       </div>

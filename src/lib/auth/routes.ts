@@ -1,5 +1,12 @@
 const PUBLIC_PATHS = new Set(["/login", "/api/health"]);
-const PUBLIC_PREFIXES = ["/api/auth/", "/api/v1/", "/go/", "/card/", "/probe/"];
+const PUBLIC_PREFIXES = [
+  "/api/auth/",
+  "/api/v1/",
+  "/go/",
+  "/card/",
+  "/media/",
+  "/probe/",
+];
 
 export function isPublicPath(pathname: string) {
   return (

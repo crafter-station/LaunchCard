@@ -1,4 +1,5 @@
 ---
+import HowItWorks from "@/components/how-it-works.astro";
 import { buttonVariants } from "@/components/ui/button";
 import { listPlacements } from "@/features/placements/placements";
 import PanelLayout from "@/layouts/panel-layout.astro";
@@ -9,16 +10,17 @@ const kinds = { web: "Web", readme: "README", desktop: "Escritorio" };
 ---
 
 <PanelLayout
-  title="Sitios"
-  description="Cada web o app que muestra la card. El maintainer pega el código una vez y desde aquí cambias lo que se ve."
+  title="Webs y apps"
+  description="Los lugares donde se ve la card y el diseño de cada uno."
 >
   <a slot="actions" href="/placements/new" class={buttonVariants()}>
-    Nuevo sitio
+    Agregar web o app
   </a>
+  <HowItWorks current={2} />
   {
     placements.length === 0 ? (
       <p class="rounded-lg border border-dashed p-8 text-center text-muted-foreground text-sm">
-        Aún no hay sitios. Crea el de Petdex para obtener su código.
+        Aún no hay ninguna. Agrega Petdex para obtener su código.
       </p>
     ) : (
       <ul class="divide-y rounded-lg border bg-card">
@@ -32,8 +34,8 @@ const kinds = { web: "Web", readme: "README", desktop: "Escritorio" };
               <span class="text-muted-foreground">
                 {kinds[placement.kind]} ·{" "}
                 {placement.mode === "auto"
-                  ? "Todos los lanzamientos"
-                  : "Lanzamientos elegidos"}
+                  ? "Muestra todos los productos"
+                  : "Muestra solo algunos"}
               </span>
               <span class="ml-auto">
                 {placement.isActive ? "Activo" : "En pausa"}

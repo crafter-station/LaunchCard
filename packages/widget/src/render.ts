@@ -7,8 +7,16 @@ import type {
   PlacementPayload,
   ResolvedLaunch,
 } from "@launch-card/core";
+import {
+  createArt,
+  createSeal,
+  POSTER_THEMES,
+  readableOn,
+  resolveAccent,
+  toSvgElement,
+} from "./art";
 import { resolveCarouselKey } from "./carousel";
-import { formatCountdown } from "./countdown";
+import { createCountdown } from "./countdown";
 import { formatDayMonth, getMessages } from "./messages";
 import { sanitizeColor, sanitizeUrl } from "./security";
 import {
@@ -117,12 +125,15 @@ function createBrandLink(
   brandLink.target = "_blank";
   brandLink.rel = "noopener noreferrer";
 
-  const logoCandidate =
-    effectiveScheme === "light" ? brand.logoLightUrl : brand.logoDarkUrl;
+  // Illustrated themes paint the brand tab with the inverse of the card colors.
+  const onLight =
+    (effectiveScheme === "light") ===
+    POSTER_THEMES.includes(payload.style.theme);
+  const logoCandidate = onLight ? brand.logoLightUrl : brand.logoDarkUrl;
   const safeBrandLogo = sanitizeUrl(logoCandidate, allowLocalhostHttp);
   if (safeBrandLogo) {
     brandLink.append(
-      createSafeImage(safeBrandLogo, "", 14, 14, "lc-brand-logo", signal),
+      createSafeImage(safeBrandLogo, "", 16, 16, "lc-brand-logo", signal),
     );
   }
   brandLink.append(el("span", "", messages.byBrand(brand.name)));
@@ -156,6 +167,7 @@ function createStyledShell(params: {
   root.dataset.format = format;
   root.dataset.theme = style.theme;
   root.dataset.scheme = effectiveScheme;
+  if (POSTER_THEMES.includes(style.theme)) root.dataset.poster = "";
   if (phase) root.dataset.phase = phase;
   root.dataset.backdrop = style.backdrop;
   root.dataset.border = style.borderEffect;
@@ -172,7 +184,9 @@ function createStyledShell(params: {
   rs.setProperty("--lc-cta-fg", palette.ctaFg);
   rs.setProperty("--lc-badge-bg", palette.badgeBg);
   rs.setProperty("--lc-radius", `${style.radius}px`);
-  if (accent) rs.setProperty("--lc-accent", accent);
+  const color = resolveAccent(style.theme, accent, effectiveScheme === "light");
+  rs.setProperty("--lc-accent", color);
+  rs.setProperty("--lc-on-accent", readableOn(color));
 
   const shell = el("div", "lc-shell");
   if (style.borderEffect === "beam") {
@@ -187,6 +201,7 @@ function createStyledShell(params: {
   if (
     style.backdrop !== "none" ||
     style.theme === "aurora" ||
+    style.theme === "halftone" ||
     style.theme === "blueprint"
   ) {
     const bg = el("div", "lc-bg");
@@ -350,6 +365,17 @@ export function renderAgenda(params: RenderAgendaParams): RenderResult | null {
   });
 
   const head = el("div", "lc-ag-head");
+  const headArt = toSvgElement(
+    createArt({
+      theme: payload.style.theme,
+      accent,
+      seed: payload.key,
+      phase: null,
+      light: effectiveScheme === "light",
+    }),
+  );
+  headArt.setAttribute("aria-hidden", "true");
+  head.append(headArt);
   head.append(el("span", "lc-ag-title", messages.agendaTitle));
   card.append(head);
 
@@ -482,28 +508,54 @@ export function renderCard(params: RenderParams): RenderResult | null {
     );
   }
 
+  const hero = el("div", "lc-hero");
+  const art = toSvgElement(
+    createArt({
+      theme: style.theme,
+      accent,
+      seed: launch.slug,
+      phase,
+      light: effectiveScheme === "light",
+    }),
+  );
+  art.setAttribute("aria-hidden", "true");
+  hero.append(art);
   const safeCover =
     style.showCover && format !== "bar"
       ? sanitizeUrl(launch.coverUrl, allowLocalhostHttp)
       : null;
   if (safeCover) {
-    card.append(
-      createSafeImage(safeCover, launch.name, 320, 180, "lc-cover", signal),
+    hero.append(createSafeImage(safeCover, "", 360, 180, "lc-cover", signal));
+  }
+
+  const badge = el("span", "lc-badge");
+  const dot = el("span", "lc-dot");
+  dot.setAttribute("aria-hidden", "true");
+  badge.append(
+    dot,
+    el("span", "", messages.phaseText(phase, launch.launchAt, now)),
+  );
+  hero.append(badge);
+  card.append(hero);
+
+  const { day, month } = formatDayMonth(locale, launch.launchAt);
+  if (POSTER_THEMES.includes(style.theme)) {
+    hero.append(el("span", "lc-date", `${day} ${month}`));
+  } else if (format !== "bar") {
+    const seal = el("div", "lc-seal");
+    seal.setAttribute("aria-hidden", "true");
+    const color = resolveAccent(style.theme, accent);
+    seal.append(
+      toSvgElement(
+        phase === "live"
+          ? createSeal(color, "LIVE", "")
+          : createSeal(color, day, month),
+      ),
     );
+    hero.append(seal);
   }
 
   const body = el("div", "lc-body");
-  const top = el("div", "lc-top");
-  const badge = el("span", "lc-badge");
-
-  if (phase === "live") {
-    const dot = el("span", "lc-dot");
-    dot.setAttribute("aria-hidden", "true");
-    badge.append(dot);
-  }
-
-  badge.append(el("span", "", messages.phaseText(phase, launch.launchAt, now)));
-  top.append(badge);
 
   let closeButton: HTMLButtonElement | null = null;
   if (isDismissible) {
@@ -511,15 +563,13 @@ export function renderCard(params: RenderParams): RenderResult | null {
     closeButton.type = "button";
     closeButton.setAttribute("aria-label", messages.closeLabel);
     closeButton.addEventListener("click", onDismiss, { signal });
-    if (format === "floating") top.append(closeButton);
+    if (format === "floating") card.append(closeButton);
   }
-
-  body.append(top);
 
   const head = el("div", "lc-head");
   const safeLogo = sanitizeUrl(launch.logoUrl, allowLocalhostHttp);
   if (safeLogo) {
-    const size = format === "bar" ? 24 : 36;
+    const size = format === "bar" ? 36 : 72;
     head.append(
       createSafeImage(safeLogo, launch.name, size, size, "lc-logo", signal),
     );
@@ -544,17 +594,16 @@ export function renderCard(params: RenderParams): RenderResult | null {
 
   let countdownEl: HTMLElement | null = null;
   if (phase === "teaser" && style.showCountdown && launch.launchAt > now) {
-    countdownEl = el(
-      "time",
-      "lc-countdown",
-      formatCountdown(launch.launchAt, now),
-    );
+    countdownEl = createCountdown(launch.launchAt, now, locale);
     countdownEl.setAttribute("aria-label", messages.countdownLabel);
     body.append(countdownEl);
   }
 
   const actions = el("div", "lc-actions");
-  const cta = el("a", "lc-cta", messages.cta);
+  const cta = el("a", "lc-cta");
+  const vote = el("span", "lc-vote", "▲");
+  vote.setAttribute("aria-hidden", "true");
+  cta.append(vote, messages.cta);
   cta.href = safeHref;
   cta.target = "_blank";
   cta.rel = "noopener noreferrer";

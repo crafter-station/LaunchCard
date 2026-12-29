@@ -72,8 +72,8 @@ Una OAuth App de GitHub se usa con una sola dirección, así que crea **dos**: u
 | Campo | App local | App de producción |
 | --- | --- | --- |
 | Application name | `Launch Card (local)` | `Launch Card` |
-| Homepage URL | `http://localhost:4330` | `https://launchcard.muelle.run` |
-| Authorization callback URL | `http://localhost:4330/api/auth/callback/github` | `https://launchcard.muelle.run/api/auth/callback/github` |
+| Homepage URL | `http://localhost:4330` | `https://launchcard.crafter.run` |
+| Authorization callback URL | `http://localhost:4330/api/auth/callback/github` | `https://launchcard.crafter.run/api/auth/callback/github` |
 
 3. Deja **Enable Device Flow** desactivado.
 4. Pulsa **Generate a new client secret** y cópialo: solo se muestra una vez.
@@ -90,7 +90,7 @@ Una OAuth App de GitHub se usa con una sola dirección, así que crea **dos**: u
 4. En **Audience**, agrega como **Test users** los correos del Core team. Para producción pulsa **Publish app**; nuestra propia lista seguirá decidiendo quién entra.
 5. En **Clients**, crea un cliente de tipo **Web application** con estas dos direcciones en **Authorized redirect URIs**:
    - `http://localhost:4330/api/auth/callback/google`
-   - `https://launchcard.muelle.run/api/auth/callback/google`
+   - `https://launchcard.crafter.run/api/auth/callback/google`
 6. **Authorized JavaScript origins** debe quedar sin filas: el inicio de sesión ocurre en el servidor. Si aparece una fila `URI 1` vacía, elimínala con el botón de quitar fila; no la guardes vacía.
 7. Deja desactivada la opción **Use this client for an AI agent**.
 8. Pega sus datos en `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`. Son los mismos en local y en producción.
@@ -99,11 +99,13 @@ Una OAuth App de GitHub se usa con una sola dirección, así que crea **dos**: u
 
 Traduce al inglés la frase corta de cada lanzamiento. Sin esta clave todo funciona igual: escribes el inglés a mano o la card usa la frase en español.
 
-1. En Vercel, con el equipo de Crafter Station, abre **AI Gateway → API Keys** y crea una clave llamada `launch-card`.
-2. Si el plan lo permite, ponle un límite de gasto bajo.
-3. Pégala en `.env` como `AI_GATEWAY_API_KEY` y reinicia `bun run dev`. En producción, agrégala también en Vercel.
+Usa Gemini 3.5 Flash-Lite, que tiene un nivel **gratuito**. No actives la facturación en ese proyecto de Google: así nunca puede cobrar, y si se agota el límite solo deja de traducir.
 
-Solo se envía la frase corta, que es texto público de marketing.
+1. Entra a <https://aistudio.google.com/apikey> y pulsa **Create API key**.
+2. Pégala en `.env` como `GEMINI_API_KEY` y reinicia `bun run dev`.
+3. En Vercel, agrégala como `GEMINI_API_KEY`, solo para Production y marcada como sensible.
+
+En el nivel gratuito, Google puede usar los textos enviados para mejorar sus productos. Aquí solo se envía la frase corta, que es texto público de marketing.
 
 ## 5. Base local y primer acceso
 
@@ -131,11 +133,11 @@ bun run db:seed
 | Variable | Valor |
 | --- | --- |
 | `BETTER_AUTH_SECRET` | Una clave nueva, distinta de la local |
-| `BETTER_AUTH_URL` | `https://launchcard.muelle.run` |
+| `BETTER_AUTH_URL` | `https://launchcard.crafter.run` |
 | `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` | Los mismos de tu `.env` |
 | `CORE_TEAM_BOOTSTRAP_EMAILS` | Los correos iniciales, separados por comas |
 | `GITHUB_CLIENT_ID` y `GITHUB_CLIENT_SECRET` | App de producción, cuando exista |
-| `AI_GATEWAY_API_KEY` | Opcional, para la traducción automática |
+| `GEMINI_API_KEY` | Opcional, para la traducción automática |
 
 4. En **Storage → launch-card → Connect to Project**, elige el proyecto. Marca **solo Production**, no crees ramas por despliegue, deja vacío "Connection Name" y mantén **Sensitive**. Vercel agrega `DATABASE_URL` y `DATABASE_URL_UNPOOLED`.
 5. En **Settings → Git**, conecta `crafter-station/LaunchCard`. Desde entonces, cada push a `main` se publica solo.
@@ -146,8 +148,8 @@ Las vistas previas de otras ramas no tendrán base de datos ni inicio de sesión
 
 ## 7. Dominio
 
-1. En Vercel, abre **Settings → Domains** y agrega `launchcard.muelle.run`.
-2. Vercel mostrará el registro DNS exacto. Cópialo tal cual en el proveedor que administra `muelle.run`.
+1. En Vercel, abre **Settings → Domains** y agrega `launchcard.crafter.run`.
+2. Vercel mostrará el registro DNS exacto. Cópialo tal cual en el proveedor que administra `crafter.run`.
 3. Espera a que Vercel lo marque como válido. El certificado HTTPS se crea solo.
 
 ## 8. Protección en Vercel
@@ -175,10 +177,10 @@ El repositorio es público, así que en **Settings** del repositorio:
 
 ## 10. Comprobación final
 
-- [ ] `https://launchcard.muelle.run/api/health` responde `{"runtime":"bun","database":"ok"}`.
-- [ ] `https://launchcard.muelle.run/api/auth/ok` responde `{"ok":true}`.
+- [ ] `https://launchcard.crafter.run/api/health` responde `{"runtime":"bun","database":"ok"}`.
+- [ ] `https://launchcard.crafter.run/api/auth/ok` responde `{"ok":true}`.
 - [ ] `/dashboard` sin sesión lleva a `/login`.
-- [ ] `curl.exe -I https://launchcard.muelle.run/v1.js` muestra `access-control-allow-origin: *`. Sin esa línea, la card no aparece en otras webs.
+- [ ] `curl.exe -I https://launchcard.crafter.run/v1.js` muestra `access-control-allow-origin: *`. Sin esa línea, la card no aparece en otras webs.
 - [ ] Entra un miembro y se rechaza una cuenta ajena.
 
 ## Problemas frecuentes

@@ -41,7 +41,7 @@ function buildMixed100(now: number, mode: RotationMode): PlacementPayload {
         es: { tagline: `Tagline ${i}`, description: null },
         en: { tagline: `Tagline ${i}`, description: null },
       },
-      href: `https://launchcard.muelle.run/go/bench/product-${i}`,
+      href: `https://launchcard.crafter.run/go/bench/product-${i}`,
     });
   }
   return {
@@ -78,7 +78,7 @@ function buildSimultaneousTeasers100(
         es: { tagline: `Tagline ${i}`, description: null },
         en: { tagline: `Tagline ${i}`, description: null },
       },
-      href: `https://launchcard.muelle.run/go/bench/product-${i}`,
+      href: `https://launchcard.crafter.run/go/bench/product-${i}`,
     });
   }
   return {

@@ -43,6 +43,11 @@ export default defineConfig({
   site: resolveSite(),
   output: "server",
   adapter: vercel({
+    includeFiles: [
+      "./public/fonts/crafter-sans-500.woff2",
+      "./public/fonts/crafter-sans-text-400.woff2",
+      "./public/fonts/crafter-sans-text-600.woff2",
+    ],
     // Workspace code is already bundled; copying its symlink fails on Windows.
     excludeFiles: [
       "./node_modules/@launch-card/core",
@@ -68,7 +73,7 @@ export default defineConfig({
         context: "server",
         access: "secret",
       }),
-      AI_GATEWAY_API_KEY: envField.string({
+      GEMINI_API_KEY: envField.string({
         context: "server",
         access: "secret",
         optional: true,

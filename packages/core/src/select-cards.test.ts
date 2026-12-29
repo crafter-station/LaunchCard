@@ -30,7 +30,7 @@ function makeLaunch(
       es: { tagline: `Tagline ${slug}`, description: null },
       en: { tagline: `Tagline ${slug}`, description: null },
     },
-    href: `https://launchcard.muelle.run/go/test/${slug}`,
+    href: `https://launchcard.crafter.run/go/test/${slug}`,
     ...rest,
   };
 }

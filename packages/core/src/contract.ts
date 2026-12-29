@@ -9,7 +9,11 @@ export const CARD_FORMATS = [
   "agenda",
 ] as const;
 export const CARD_THEMES = [
+  "crafter",
+  "grain",
+  "halftone",
   "mono",
+  "bitmap",
   "aurora",
   "glass",
   "blueprint",
@@ -50,13 +54,13 @@ export interface CardStyle {
 
 export const DEFAULT_CARD_STYLE: CardStyle = {
   format: "vertical",
-  theme: "mono",
+  theme: "grain",
   colorScheme: "dark",
   accentColor: null,
-  radius: 12,
+  radius: 18,
   backdrop: "none",
   borderEffect: "hairline",
-  cursorEffect: "none",
+  cursorEffect: "tilt",
   showCover: true,
   showCountdown: true,
   showNext: true,

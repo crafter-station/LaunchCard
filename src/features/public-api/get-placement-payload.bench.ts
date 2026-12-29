@@ -7,7 +7,7 @@ import * as schema from "@/lib/db/schema";
 import { getPlacementPayload } from "./get-placement-payload";
 
 const DAY_MS = 24 * 3_600_000;
-const ORIGIN = "https://launchcard.muelle.run";
+const ORIGIN = "https://launchcard.crafter.run";
 
 const REALISTIC_LAUNCHES = [
   {

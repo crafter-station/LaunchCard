@@ -4,7 +4,7 @@ import { cacheStats } from "takumi-js";
 import { renderPlacementCardPng } from "./render-card";
 
 const DAY_MS = 24 * 3_600_000;
-const SITE_ORIGIN = "https://launchcard.muelle.run";
+const SITE_ORIGIN = "https://launchcard.crafter.run";
 const NOW = new Date(Date.UTC(2027, 1, 6, 12, 0));
 const FEB_6 = Date.UTC(2027, 1, 6, 8, 1);
 const FEB_7 = Date.UTC(2027, 1, 7, 8, 1);

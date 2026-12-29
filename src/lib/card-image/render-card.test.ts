@@ -18,7 +18,7 @@ import {
   isAllowedCardImageUrl,
 } from "./safe-image";
 
-const SITE_ORIGIN = "https://launchcard.muelle.run";
+const SITE_ORIGIN = "https://launchcard.crafter.run";
 const KEY_CARD = "CardPng000000001";
 const KEY_MISSING = "CardMissing00001";
 const NOW = new Date(Date.UTC(2027, 1, 6, 12, 0));

@@ -1,0 +1,68 @@
+---
+interface Props {
+  current?: 1 | 2;
+}
+
+const { current } = Astro.props;
+const steps = [
+  {
+    href: "/launches",
+    title: "Productos",
+    text: "Qué se anuncia: nombre, frase, fecha e imagen.",
+  },
+  {
+    href: "/placements",
+    title: "Webs y apps",
+    text: "Dónde se ve la card y con qué diseño. Por ejemplo, Petdex.",
+  },
+  {
+    title: "Pega el código",
+    text: "Una sola vez por web. Los productos nuevos salen solos.",
+  },
+];
+---
+
+<ol
+  aria-label="Cómo funciona"
+  class="mb-8 grid gap-px overflow-hidden rounded-xl border bg-border md:grid-cols-3"
+>
+  {
+    steps.map(({ href, title, text }, index) => {
+      const active = current === index + 1;
+      return (
+        <li
+          class:list={[
+            "relative flex gap-3 p-4",
+            active ? "bg-accent" : "bg-card",
+          ]}
+          aria-current={active ? "step" : undefined}
+        >
+          <span
+            aria-hidden="true"
+            class:list={[
+              "grid size-6 shrink-0 place-items-center rounded-full border text-xs tabular-nums",
+              active && "border-foreground bg-foreground text-background",
+            ]}
+          >
+            {index + 1}
+          </span>
+          <div class="text-sm">
+            {href && !active ? (
+              <a
+                {href}
+                class="font-medium after:absolute after:inset-0 hover:underline"
+              >
+                {title}
+              </a>
+            ) : (
+              <p class="font-medium">{title}</p>
+            )}
+            <p class="mt-0.5 text-muted-foreground text-xs leading-relaxed">
+              {text}
+            </p>
+          </div>
+        </li>
+      );
+    })
+  }
+</ol>

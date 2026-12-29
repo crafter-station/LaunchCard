@@ -90,13 +90,13 @@ describe("impression tracking", () => {
       return new Response(null, { status: 204 });
     }) as unknown as typeof fetch;
 
-    const ok = sendImpression("https://launchcard.muelle.run", {
+    const ok = sendImpression("https://launchcard.crafter.run", {
       key: VALID_KEY,
       launchId: VALID_UUID,
     });
     expect(ok).toBe(true);
     expect(calls).toHaveLength(1);
-    expect(calls[0]?.url).toBe("https://launchcard.muelle.run/api/v1/events");
+    expect(calls[0]?.url).toBe("https://launchcard.crafter.run/api/v1/events");
     expect(calls[0]?.init?.method).toBe("POST");
     expect(calls[0]?.init?.keepalive).toBe(true);
     expect(calls[0]?.init?.credentials).toBe("omit");
@@ -112,7 +112,7 @@ describe("impression tracking", () => {
     ) as unknown as Element;
 
     const stopNotSampled = observeImpression({
-      origin: "https://launchcard.muelle.run",
+      origin: "https://launchcard.crafter.run",
       key: VALID_KEY,
       launchId: VALID_UUID,
       target,
@@ -131,7 +131,7 @@ describe("impression tracking", () => {
     resetTrackedImpressions();
 
     const stopSampled = observeImpression({
-      origin: "https://launchcard.muelle.run",
+      origin: "https://launchcard.crafter.run",
       key: VALID_KEY,
       launchId: VALID_UUID,
       target,
@@ -159,7 +159,7 @@ describe("impression tracking", () => {
     expect(MockIntersectionObserver.disconnectedCount).toBe(1);
 
     const stopDuplicate = observeImpression({
-      origin: "https://launchcard.muelle.run",
+      origin: "https://launchcard.crafter.run",
       key: VALID_KEY,
       launchId: VALID_UUID,
       target,
@@ -183,7 +183,7 @@ describe("impression tracking", () => {
     ) as unknown as Element;
 
     const stop = observeImpression({
-      origin: "https://launchcard.muelle.run",
+      origin: "https://launchcard.crafter.run",
       key: VALID_KEY,
       launchId: VALID_UUID,
       target,

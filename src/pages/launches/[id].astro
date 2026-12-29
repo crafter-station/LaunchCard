@@ -1,5 +1,5 @@
 ---
-import { AI_GATEWAY_API_KEY } from "astro:env/server";
+import { GEMINI_API_KEY } from "astro:env/server";
 import { z } from "zod";
 import {
   type LaunchDraft,
@@ -29,6 +29,8 @@ const initial: LaunchDraft = {
   taglineEs: launch?.taglineEs ?? "",
   taglineEn: launch?.taglineEn ?? "",
   accentColor: launch?.accentColor ?? "",
+  logoUrl: launch?.logoUrl ?? "",
+  coverUrl: launch?.coverUrl ?? "",
   launchDay: launch ? productHuntDay(launch.launchAt) : "",
   eventAt: toLimaInput(launch?.eventAt ?? null),
   eventUrl: launch?.eventUrl ?? "",
@@ -41,13 +43,25 @@ const initial: LaunchDraft = {
 };
 const others = launches
   .filter((item) => item.id !== launch?.id)
-  .map(({ name, launchAt, accentColor, taglineEs, taglineEn }) => ({
-    name,
-    day: productHuntDay(launchAt),
-    accentColor,
-    taglineEs,
-    taglineEn,
-  }));
+  .map(
+    ({
+      name,
+      launchAt,
+      accentColor,
+      logoUrl,
+      coverUrl,
+      taglineEs,
+      taglineEn,
+    }) => ({
+      name,
+      day: productHuntDay(launchAt),
+      accentColor,
+      logoUrl,
+      coverUrl,
+      taglineEs,
+      taglineEn,
+    }),
+  );
 const { teaserDays, liveHours, recapHours, brandName } = settings;
 ---
 
@@ -57,6 +71,6 @@ const { teaserDays, liveHours, recapHours, brandName } = settings;
     {initial}
     {others}
     settings={{ teaserDays, liveHours, recapHours, brandName }}
-    canTranslate={Boolean(AI_GATEWAY_API_KEY)}
+    canTranslate={Boolean(GEMINI_API_KEY)}
   />
 </PanelLayout>

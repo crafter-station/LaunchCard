@@ -3,7 +3,7 @@ import {
   ActionError,
   defineAction,
 } from "astro:actions";
-import { AI_GATEWAY_API_KEY } from "astro:env/server";
+import { GEMINI_API_KEY } from "astro:env/server";
 import { z } from "astro/zod";
 import {
   LaunchError,
@@ -11,6 +11,8 @@ import {
   saveLaunch,
   setLaunchStatus,
 } from "@/features/launches/launches";
+import { MediaError, storeImage } from "@/features/media/media";
+import { importSite } from "@/features/media/site-import";
 import {
   PlacementError,
   placementInput,
@@ -21,6 +23,7 @@ import { addMember, memberInput, removeMember } from "@/features/team/members";
 import { db } from "@/lib/db/client";
 import { purgeLaunches } from "@/lib/public-cache";
 import { translateTagline } from "@/lib/translate";
+import { httpsUrl } from "@/lib/validation";
 
 function requireMember({ locals }: ActionAPIContext) {
   if (!locals.member) throw new ActionError({ code: "UNAUTHORIZED" });
@@ -72,15 +75,45 @@ export const server = {
     }),
   },
   launches: {
+    uploadImage: defineAction({
+      accept: "form",
+      input: z.object({ kind: z.enum(["logo", "cover"]), file: z.file() }),
+      handler: async ({ kind, file }, context) => {
+        requireMember(context);
+        try {
+          const bytes = new Uint8Array(await file.arrayBuffer());
+          return { url: await storeImage(db, bytes, kind) };
+        } catch (error) {
+          if (!(error instanceof MediaError)) throw error;
+          throw new ActionError({ code: "CONFLICT", message: error.message });
+        }
+      },
+    }),
+    importSite: defineAction({
+      accept: "form",
+      input: z.object({ url: httpsUrl }),
+      handler: async ({ url }, context) => {
+        requireMember(context);
+        try {
+          return await importSite(db, url);
+        } catch (error) {
+          console.error("Site import failed", error);
+          throw new ActionError({
+            code: "CONFLICT",
+            message: "No se pudo leer esa web. Completa los datos a mano.",
+          });
+        }
+      },
+    }),
     translate: defineAction({
       accept: "form",
       input: z.object({ text: z.string().trim().min(1).max(120) }),
       handler: async ({ text }, context) => {
         requireMember(context);
-        if (!AI_GATEWAY_API_KEY) {
+        if (!GEMINI_API_KEY) {
           throw new ActionError({ code: "NOT_IMPLEMENTED" });
         }
-        return { text: await translateTagline(text, AI_GATEWAY_API_KEY) };
+        return { text: await translateTagline(text, GEMINI_API_KEY) };
       },
     }),
     save: defineAction({

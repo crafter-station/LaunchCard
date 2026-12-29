@@ -21,6 +21,8 @@ export interface PreviewLaunch {
   name: string;
   day: string;
   accentColor: string | null;
+  logoUrl: string | null;
+  coverUrl: string | null;
   taglineEs: string | null;
   taglineEn: string | null;
 }
@@ -42,10 +44,10 @@ function toPayload(
   const spanish = launch.taglineEs || "Aquí irá la frase del producto";
   return {
     id: String(index),
-    slug: String(index),
+    slug: launch.name || String(index),
     name: launch.name || "Tu producto",
-    logoUrl: null,
-    coverUrl: null,
+    logoUrl: launch.logoUrl && new URL(launch.logoUrl, location.origin).href,
+    coverUrl: launch.coverUrl && new URL(launch.coverUrl, location.origin).href,
     accentColor: launch.accentColor,
     priority: 0,
     teaserAt: launchAt - settings.teaserDays * 24 * HOUR_MS,

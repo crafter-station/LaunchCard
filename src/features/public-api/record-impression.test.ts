@@ -39,7 +39,7 @@ function makeEventRequest(
   body: string,
   headers: Record<string, string> = {},
 ): Request {
-  return new Request("https://launchcard.muelle.run/api/v1/events", {
+  return new Request("https://launchcard.crafter.run/api/v1/events", {
     method: "POST",
     headers: {
       "content-type": "application/json",

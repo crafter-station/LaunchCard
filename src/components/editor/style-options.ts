@@ -1,10 +1,11 @@
-import type {
-  Backdrop,
-  BorderEffect,
-  CardFormat,
-  CardTheme,
-  ColorScheme,
-  CursorEffect,
+import {
+  type Backdrop,
+  type BorderEffect,
+  type CardFormat,
+  type CardTheme,
+  type ColorScheme,
+  type CursorEffect,
+  DEFAULT_CARD_STYLE,
 } from "@launch-card/core";
 import type { Choice } from "./controls";
 
@@ -28,7 +29,11 @@ export const FORMATS: Choice<CardFormat>[] = [
   { value: "agenda", label: "Agenda", icon: "icon-[lucide--calendar-days]" },
 ];
 export const THEMES: Choice<CardTheme>[] = [
+  { value: "crafter", label: "Crafter" },
+  { value: "grain", label: "Grano" },
+  { value: "halftone", label: "Trama" },
   { value: "mono", label: "Mono" },
+  { value: "bitmap", label: "Bitmap" },
   { value: "aurora", label: "Aurora" },
   { value: "glass", label: "Glass" },
   { value: "blueprint", label: "Blueprint" },
@@ -57,3 +62,8 @@ export const CURSORS: Choice<CursorEffect>[] = [
   { value: "spotlight", label: "Foco" },
   { value: "tilt", label: "Inclinación" },
 ];
+
+const SQUARE_THEMES: CardTheme[] = ["crafter", "pixel"];
+
+export const radiusFor = (theme: CardTheme, current: number) =>
+  SQUARE_THEMES.includes(theme) ? 0 : current || DEFAULT_CARD_STYLE.radius;

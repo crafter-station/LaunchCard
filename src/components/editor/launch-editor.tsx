@@ -17,10 +17,12 @@ import {
   formatLima,
   productHuntLaunchAt,
 } from "@/features/launches/launch-date";
+import { BACKGROUNDS, backgroundUrl } from "@/features/media/backgrounds";
 import { toSlug } from "@/lib/slug";
 import { ColorPicker } from "./color-picker";
 import { EditorField, EditorSection, Segmented } from "./controls";
 import { DatePicker } from "./date-picker";
+import { ImagePicker } from "./image-picker";
 import { PreviewPanel } from "./preview-panel";
 import {
   buildPreview,
@@ -28,7 +30,7 @@ import {
   type PreviewLaunch,
   type PreviewSettings,
 } from "./preview-payload";
-import { FORMATS } from "./style-options";
+import { FORMATS, radiusFor, SCHEMES } from "./style-options";
 import { ThemePicker } from "./theme-picker";
 import { toFormData, useBusy, useUnsavedWarning } from "./use-save";
 
@@ -40,6 +42,8 @@ export interface LaunchDraft {
   taglineEs: string;
   taglineEn: string;
   accentColor: string;
+  logoUrl: string;
+  coverUrl: string;
   launchDay: string;
   eventAt: string;
   eventUrl: string;
@@ -77,6 +81,7 @@ export function LaunchEditor({
     canTranslate && initial.taglineEn === "",
   );
   const [translating, setTranslating] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [style, setStyle] = useState<CardStyle>(DEFAULT_CARD_STYLE);
   const [mounted, setMounted] = useState(false);
   const translatedFrom = useRef(initial.taglineEs);
@@ -99,6 +104,8 @@ export function LaunchEditor({
                 name: draft.name,
                 day: draft.launchDay,
                 accentColor: draft.accentColor || null,
+                logoUrl: draft.logoUrl || null,
+                coverUrl: draft.coverUrl || null,
                 taglineEs: draft.taglineEs,
                 taglineEn: draft.taglineEn,
               },
@@ -131,6 +138,38 @@ export function LaunchEditor({
     translatedFrom.current = text;
     update({ taglineEn: data.text });
     return data.text;
+  }
+
+  async function importSite() {
+    const url = /^https?:\/\//i.test(draft.websiteUrl)
+      ? draft.websiteUrl.replace(/^http:/i, "https:")
+      : `https://${draft.websiteUrl.trim()}`;
+    setImporting(true);
+    const { data, error } = await actions.launches.importSite(
+      toFormData({ url }),
+    );
+    setImporting(false);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    const { name, tagline, isSpanish, logoUrl, coverUrl } = data;
+    const found = [logoUrl && "logo", coverUrl && "portada"].filter(Boolean);
+    setDraft((current) => ({
+      ...current,
+      websiteUrl: url,
+      name: current.name || name,
+      slug: current.slug || toSlug(name),
+      taglineEs: current.taglineEs || (isSpanish ? tagline : ""),
+      taglineEn: current.taglineEn || (isSpanish ? "" : tagline),
+      logoUrl: logoUrl || current.logoUrl,
+      coverUrl: coverUrl || current.coverUrl,
+    }));
+    toast.success(
+      found.length > 0
+        ? `Listo: se trajo ${found.join(" y ")}`
+        : "Esa web no publica logo ni portada. Súbelos aquí.",
+    );
   }
 
   async function save() {
@@ -192,7 +231,7 @@ export function LaunchEditor({
               aria-hidden="true"
               className="icon-[lucide--arrow-left] size-4"
             />
-            Lanzamientos
+            Productos
           </a>
           <h1 className="font-semibold text-2xl tracking-tight">
             {draft.name || "Nuevo lanzamiento"}
@@ -216,7 +255,7 @@ export function LaunchEditor({
               onClick={() =>
                 run(async () => {
                   if (draft.id) await changeStatus(draft.id, "paused");
-                  toast.success("En pausa: ya no se muestra en los sitios");
+                  toast.success("En pausa: ya no se muestra en las webs");
                 })
               }
             >
@@ -247,6 +286,80 @@ export function LaunchEditor({
             title="Producto"
             description="Lo que la gente lee en la card."
           >
+            <EditorField
+              label="Web del producto"
+              htmlFor="websiteUrl"
+              hint="Pégala y trae el nombre, el logo y la portada."
+            >
+              <div className="flex gap-2">
+                <Input
+                  id="websiteUrl"
+                  type="url"
+                  pattern="https://.*"
+                  placeholder="https://distilled.dev"
+                  value={draft.websiteUrl}
+                  onChange={({ target }) =>
+                    update({ websiteUrl: target.value })
+                  }
+                />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={importing || !draft.websiteUrl.includes(".")}
+                  onClick={importSite}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="icon-[lucide--wand-sparkles] size-4"
+                  />
+                  {importing ? "Buscando…" : "Autocompletar"}
+                </Button>
+              </div>
+            </EditorField>
+            <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-4">
+              <ImagePicker
+                kind="logo"
+                label="Logo"
+                hint="Suelta o elige"
+                value={draft.logoUrl}
+                onChange={(logoUrl) => update({ logoUrl })}
+              />
+              <ImagePicker
+                kind="cover"
+                label="Fondo o portada"
+                hint="Opcional. Sin él, la card usa el arte de su tema."
+                value={draft.coverUrl}
+                onChange={(coverUrl) => update({ coverUrl })}
+              />
+            </div>
+            <EditorField label="Fondos sugeridos">
+              <div className="grid grid-cols-5 gap-2">
+                {BACKGROUNDS.map(({ id, label }) => {
+                  const url = backgroundUrl(id);
+                  const chosen = draft.coverUrl === url;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      title={label}
+                      aria-label={`Fondo: ${label}`}
+                      aria-pressed={chosen}
+                      onClick={() => update({ coverUrl: chosen ? "" : url })}
+                      className="cursor-pointer overflow-hidden rounded-lg border opacity-80 transition hover:opacity-100 focus-visible:outline-2 focus-visible:outline-ring aria-pressed:border-foreground aria-pressed:opacity-100"
+                    >
+                      <img
+                        src={`/backgrounds/${id}-thumb.webp`}
+                        alt=""
+                        width={192}
+                        height={108}
+                        loading="lazy"
+                        className="aspect-video w-full object-cover"
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            </EditorField>
             <EditorField label="Nombre" htmlFor="name">
               <Input
                 id="name"
@@ -443,16 +556,6 @@ export function LaunchEditor({
             title="Enlaces"
             description="A dónde lleva el botón de la card."
           >
-            <EditorField label="Web del producto" htmlFor="websiteUrl">
-              <Input
-                id="websiteUrl"
-                type="url"
-                pattern="https://.*"
-                placeholder="https://distilled.dev"
-                value={draft.websiteUrl}
-                onChange={({ target }) => update({ websiteUrl: target.value })}
-              />
-            </EditorField>
             <EditorField
               label="Product Hunt"
               htmlFor="productHuntUrl"
@@ -560,27 +663,47 @@ export function LaunchEditor({
             payload={payload}
             extra={
               <>
-                <details className="group px-1 text-sm">
-                  <summary className="cursor-pointer py-1 text-muted-foreground hover:text-foreground">
-                    Probar con otro diseño
-                  </summary>
-                  <div className="grid gap-3 pt-3">
-                    <Segmented
-                      label="Formato"
-                      value={style.format}
-                      choices={FORMATS}
-                      onChange={(format) => setStyle({ ...style, format })}
-                    />
-                    <ThemePicker
-                      value={style.theme}
-                      scheme="dark"
-                      onChange={(theme) => setStyle({ ...style, theme })}
-                    />
-                    <p className="text-muted-foreground text-xs">
-                      Es solo para mirar: el diseño real se elige en cada sitio.
+                <div className="grid gap-4 border-t px-1 pt-4">
+                  <div>
+                    <h3 className="font-medium text-sm">
+                      Míralo en cada diseño
+                    </h3>
+                    <p className="mt-0.5 text-muted-foreground text-xs">
+                      Aquí solo pruebas. El diseño de cada web se guarda en{" "}
+                      <a
+                        href="/placements"
+                        className="text-foreground underline underline-offset-4"
+                      >
+                        Webs y apps
+                      </a>
+                      .
                     </p>
                   </div>
-                </details>
+                  <Segmented
+                    label="Formato"
+                    value={style.format}
+                    choices={FORMATS}
+                    onChange={(format) => setStyle({ ...style, format })}
+                  />
+                  <Segmented
+                    label="Modo de color"
+                    value={style.colorScheme}
+                    choices={SCHEMES.slice(0, 2)}
+                    onChange={(colorScheme) =>
+                      setStyle({ ...style, colorScheme })
+                    }
+                  />
+                  <ThemePicker
+                    value={style.theme}
+                    onChange={(theme) =>
+                      setStyle({
+                        ...style,
+                        theme,
+                        radius: radiusFor(theme, style.radius),
+                      })
+                    }
+                  />
+                </div>
                 {!published && (
                   <ul className="grid gap-2 border-t px-1 pt-4 text-sm">
                     {checklist.map(({ label, done }) => (

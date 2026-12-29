@@ -23,7 +23,7 @@ import {
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
-const SITE_ORIGIN = "https://launchcard.muelle.run";
+const SITE_ORIGIN = "https://launchcard.crafter.run";
 const NOW = new Date(Date.UTC(2027, 1, 5, 12, 0));
 
 const KEY_PETDEX = "Petdex0000000001";

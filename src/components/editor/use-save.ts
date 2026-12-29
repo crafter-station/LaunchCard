@@ -9,6 +9,8 @@ export function toFormData(values: Record<string, unknown>) {
       for (const item of value) form.append(name, String(item));
     } else if (typeof value === "boolean") {
       if (value) form.set(name, "true");
+    } else if (value instanceof File) {
+      form.set(name, value);
     } else if (value != null) {
       form.set(name, String(value));
     }

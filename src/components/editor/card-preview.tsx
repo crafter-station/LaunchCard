@@ -4,7 +4,8 @@ import {
   type PlacementPayload,
   selectCards,
 } from "@launch-card/core";
-import { formatCountdown } from "@launch-card/widget/countdown";
+import { updateCountdown } from "@launch-card/widget/countdown";
+import { loadThemeFonts } from "@launch-card/widget/fonts";
 import { renderAgenda, renderCard } from "@launch-card/widget/render";
 import { attachStyles } from "@launch-card/widget/styles";
 import { resolveActiveAnimation } from "@launch-card/widget/themes";
@@ -43,6 +44,7 @@ export function CardPreview({
     const { signal } = controller;
     const start = momentFor(phase, payload);
     const { format, theme, borderEffect, cursorEffect } = payload.style;
+    loadThemeFonts(document, theme, location.origin);
     const shared = {
       payload,
       locale,
@@ -79,7 +81,8 @@ export function CardPreview({
     const { countdownEl } = rendered;
     const timer = countdownEl
       ? setInterval(() => {
-          countdownEl.textContent = formatCountdown(
+          updateCountdown(
+            countdownEl,
             launch.launchAt,
             start + Date.now() - openedAt,
           );
