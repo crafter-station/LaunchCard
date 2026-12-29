@@ -3,9 +3,9 @@ import type { CardStyle } from "@launch-card/core";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Toaster } from "@/components/ui/sonner";
 import { Switch } from "@/components/ui/switch";
+import { cardName } from "@/features/placements/card-name";
 import { readmeCode, widgetCode } from "@/features/placements/embed-code";
 import { ColorPicker } from "./color-picker";
 import { EditorField, EditorSection, Segmented } from "./controls";
@@ -20,6 +20,7 @@ import {
   BACKDROP_CHOICES,
   BORDERS,
   CURSORS,
+  FORMAT_HINTS,
   FORMATS,
   radiusFor,
   SCHEMES,
@@ -30,9 +31,6 @@ import { toFormData, useBusy, useUnsavedWarning } from "./use-save";
 export interface PlacementDraft {
   id: string | null;
   publicKey: string | null;
-  name: string;
-  url: string;
-  kind: "web" | "readme" | "desktop";
   mode: "auto" | "selected";
   locale: "" | "es" | "en";
   isActive: boolean;
@@ -88,6 +86,7 @@ export function PlacementEditor({
 }: Props) {
   const [draft, setDraft] = useState(initial);
   const [saved, setSaved] = useState(initial);
+  const [target, setTarget] = useState<"web" | "readme">("web");
   const [mounted, setMounted] = useState(false);
   const { busy, run } = useBusy();
   useEffect(() => setMounted(true), []);
@@ -143,11 +142,14 @@ export function PlacementEditor({
   ]);
 
   const code = draft.publicKey
-    ? (saved.kind === "readme" ? readmeCode : widgetCode)(
-        origin,
-        draft.publicKey,
-      )
+    ? (target === "readme" ? readmeCode : widgetCode)(origin, draft.publicKey)
     : null;
+  const title = cardName(
+    saved.mode,
+    launches
+      .filter(({ id }) => saved.launchIds.includes(id))
+      .map(({ name }) => name),
+  );
 
   return (
     <form
@@ -187,14 +189,17 @@ export function PlacementEditor({
             Cards
           </a>
           <h1 className="font-semibold text-2xl tracking-tight">
-            {draft.name || "Nueva card"}
+            {draft.id ? title : "Nueva card"}
           </h1>
         </div>
         <div className="flex items-center gap-4">
           <span className="text-muted-foreground text-sm" role="status">
             {busy ? "Guardando…" : dirty ? "Cambios sin guardar" : ""}
           </span>
-          <Button type="submit" disabled={busy || !dirty || missingLaunch}>
+          <Button
+            type="submit"
+            disabled={busy || missingLaunch || (draft.id !== null && !dirty)}
+          >
             {draft.id ? "Guardar" : "Guardar y obtener código"}
           </Button>
         </div>
@@ -205,11 +210,28 @@ export function PlacementEditor({
           {code && (
             <EditorSection
               icon="icon-[lucide--code]"
-              title="Código para el maintainer"
-              description="Se pega una sola vez. Lo que cambies aquí se actualiza solo."
+              title="Código para compartir"
+              description="Pásalo al equipo: cada quien lo pega donde quiera. Los cambios de esta card se actualizan solos."
             >
+              <Segmented
+                label="Dónde se pega"
+                value={target}
+                choices={[
+                  {
+                    value: "web",
+                    label: "Web o app",
+                    icon: "icon-[lucide--globe]",
+                  },
+                  {
+                    value: "readme",
+                    label: "README de GitHub",
+                    icon: "icon-[lucide--book-open]",
+                  },
+                ]}
+                onChange={setTarget}
+              />
               <div className="relative min-w-0">
-                <pre className="overflow-x-auto rounded-lg border bg-background p-4 pr-24 font-mono text-xs leading-relaxed">
+                <pre className="overflow-x-auto rounded-lg border bg-background p-4 pt-14 font-mono text-xs leading-relaxed">
                   <code>{code}</code>
                 </pre>
                 <Button
@@ -268,76 +290,11 @@ export function PlacementEditor({
           </EditorSection>
 
           <EditorSection
-            icon="icon-[lucide--globe]"
-            title="2. ¿Dónde la vas a pegar?"
-            description="La web que mostrará el anuncio. No es el producto anunciado."
-          >
-            <EditorField label="Nombre de esa web o app" htmlFor="name">
-              <Input
-                id="name"
-                required
-                maxLength={60}
-                placeholder="Por ejemplo, Petdex"
-                value={draft.name}
-                onChange={({ target }) => update({ name: target.value })}
-              />
-            </EditorField>
-            <EditorField label="Tipo">
-              <Segmented
-                label="Tipo"
-                value={draft.kind}
-                choices={[
-                  { value: "web", label: "Web", icon: "icon-[lucide--globe]" },
-                  {
-                    value: "desktop",
-                    label: "App de escritorio",
-                    icon: "icon-[lucide--monitor]",
-                  },
-                  {
-                    value: "readme",
-                    label: "README",
-                    icon: "icon-[lucide--book-open]",
-                  },
-                ]}
-                onChange={(kind) => update({ kind })}
-              />
-            </EditorField>
-            <EditorField label="Dirección (opcional)" htmlFor="url">
-              <Input
-                id="url"
-                type="url"
-                pattern="https://.*"
-                placeholder="https://…"
-                value={draft.url}
-                onChange={({ target }) => update({ url: target.value })}
-              />
-            </EditorField>
-            <EditorField label="Idioma de la card">
-              <Segmented
-                label="Idioma"
-                value={draft.locale}
-                choices={[
-                  { value: "", label: "El del visitante" },
-                  { value: "es", label: "Español" },
-                  { value: "en", label: "Inglés" },
-                ]}
-                onChange={(locale) => update({ locale })}
-              />
-            </EditorField>
-            <Toggle
-              id="isActive"
-              label="Card activa"
-              checked={draft.isActive}
-              onChange={(isActive) => update({ isActive })}
-            />
-          </EditorSection>
-
-          <EditorSection
             icon="icon-[lucide--palette]"
-            title="3. Elige el diseño"
+            title="2. Elige el diseño"
             description="Mira el resultado a la derecha mientras pruebas."
           >
-            <EditorField label="Formato">
+            <EditorField label="Formato" hint={FORMAT_HINTS[style.format]}>
               <Segmented
                 label="Formato"
                 value={style.format}
@@ -371,78 +328,115 @@ export function PlacementEditor({
                 onChange={(color) => restyle({ accentColor: color || null })}
               />
             </EditorField>
-            <EditorField label="Fondo">
-              <Segmented
-                label="Fondo"
-                value={style.backdrop}
-                choices={BACKDROP_CHOICES}
-                onChange={(backdrop) => restyle({ backdrop })}
-              />
-            </EditorField>
-            <EditorField label="Borde">
-              <Segmented
-                label="Borde"
-                value={style.borderEffect}
-                choices={BORDERS}
-                onChange={(borderEffect) => restyle({ borderEffect })}
-              />
-            </EditorField>
-            <EditorField label="Al pasar el cursor">
-              <Segmented
-                label="Efecto del cursor"
-                value={style.cursorEffect}
-                choices={CURSORS}
-                onChange={(cursorEffect) => restyle({ cursorEffect })}
-              />
-            </EditorField>
-            <EditorField
-              label="Esquinas"
-              htmlFor="radius"
-              aside={
-                <span className="text-muted-foreground text-xs tabular-nums">
-                  {style.radius} px
-                </span>
-              }
-            >
-              <input
-                id="radius"
-                type="range"
-                min={0}
-                max={32}
-                value={style.radius}
-                onChange={({ target }) =>
-                  restyle({ radius: Number(target.value) })
-                }
-                className="w-full cursor-pointer accent-foreground"
-              />
-            </EditorField>
-            <div className="grid gap-4 border-t pt-6">
-              <Toggle
-                id="showCover"
-                label="Portada"
-                checked={style.showCover}
-                onChange={(showCover) => restyle({ showCover })}
-              />
-              <Toggle
-                id="showCountdown"
-                label="Cuenta regresiva"
-                checked={style.showCountdown}
-                onChange={(showCountdown) => restyle({ showCountdown })}
-              />
-              <Toggle
-                id="showNext"
-                label="Siguiente producto"
-                checked={style.showNext}
-                onChange={(showNext) => restyle({ showNext })}
-              />
-              <Toggle
-                id="showBrand"
-                label={`Marca ${settings.brandName}`}
-                checked={draft.showBrand}
-                onChange={(showBrand) => update({ showBrand })}
-              />
-            </div>
           </EditorSection>
+
+          <details className="group rounded-xl border bg-card">
+            <summary className="flex cursor-pointer list-none items-center justify-between p-6 font-semibold focus-visible:outline-2 focus-visible:outline-ring">
+              Más opciones
+              <span
+                aria-hidden="true"
+                className="icon-[lucide--chevron-down] size-4 transition-transform group-open:rotate-180"
+              />
+            </summary>
+            <div className="grid gap-6 border-t p-6">
+              <p className="text-muted-foreground text-sm">
+                La textura, el borde y el efecto del cursor solo se ven en la
+                web, no en la imagen para README.
+              </p>
+              <EditorField label="Idioma de la card">
+                <Segmented
+                  label="Idioma"
+                  value={draft.locale}
+                  choices={[
+                    { value: "", label: "El del visitante" },
+                    { value: "es", label: "Español" },
+                    { value: "en", label: "Inglés" },
+                  ]}
+                  onChange={(locale) => update({ locale })}
+                />
+              </EditorField>
+              <EditorField
+                label="Textura del fondo"
+                hint="Va detrás del texto, sin tapar la imagen ni el arte del tema."
+              >
+                <Segmented
+                  label="Textura del fondo"
+                  value={style.backdrop}
+                  choices={BACKDROP_CHOICES}
+                  onChange={(backdrop) => restyle({ backdrop })}
+                />
+              </EditorField>
+              <EditorField label="Borde">
+                <Segmented
+                  label="Borde"
+                  value={style.borderEffect}
+                  choices={BORDERS}
+                  onChange={(borderEffect) => restyle({ borderEffect })}
+                />
+              </EditorField>
+              <EditorField label="Al pasar el cursor">
+                <Segmented
+                  label="Efecto del cursor"
+                  value={style.cursorEffect}
+                  choices={CURSORS}
+                  onChange={(cursorEffect) => restyle({ cursorEffect })}
+                />
+              </EditorField>
+              <EditorField
+                label="Esquinas"
+                htmlFor="radius"
+                aside={
+                  <span className="text-muted-foreground text-xs tabular-nums">
+                    {style.radius} px
+                  </span>
+                }
+              >
+                <input
+                  id="radius"
+                  type="range"
+                  min={0}
+                  max={32}
+                  value={style.radius}
+                  onChange={({ target }) =>
+                    restyle({ radius: Number(target.value) })
+                  }
+                  className="w-full cursor-pointer accent-foreground"
+                />
+              </EditorField>
+              <div className="grid gap-4 border-t pt-6">
+                <Toggle
+                  id="isActive"
+                  label="Card activa (apágala para ocultarla en todas partes)"
+                  checked={draft.isActive}
+                  onChange={(isActive) => update({ isActive })}
+                />
+                <Toggle
+                  id="showCover"
+                  label="Imagen del producto como fondo"
+                  checked={style.showCover}
+                  onChange={(showCover) => restyle({ showCover })}
+                />
+                <Toggle
+                  id="showCountdown"
+                  label="Cuenta regresiva"
+                  checked={style.showCountdown}
+                  onChange={(showCountdown) => restyle({ showCountdown })}
+                />
+                <Toggle
+                  id="showNext"
+                  label="Siguiente producto"
+                  checked={style.showNext}
+                  onChange={(showNext) => restyle({ showNext })}
+                />
+                <Toggle
+                  id="showBrand"
+                  label={`Marca ${settings.brandName}`}
+                  checked={draft.showBrand}
+                  onChange={(showBrand) => update({ showBrand })}
+                />
+              </div>
+            </div>
+          </details>
         </div>
         {payload && <PreviewPanel payload={payload} />}
       </div>

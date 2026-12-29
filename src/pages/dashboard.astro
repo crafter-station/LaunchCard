@@ -6,6 +6,7 @@ import { listTotals } from "@/features/analytics/totals";
 import { productHuntDay } from "@/features/launches/launch-date";
 import { describeLaunch } from "@/features/launches/launch-status";
 import { listLaunches } from "@/features/launches/launches";
+import { cardForLaunch } from "@/features/placements/card-for-launch";
 import { listPlacements } from "@/features/placements/placements";
 import { getSettings } from "@/features/settings/settings";
 import PanelLayout from "@/layouts/panel-layout.astro";
@@ -19,6 +20,7 @@ const [settings, launches, placements, totals] = await Promise.all([
   listTotals(db, new Date(now - 30 * 86_400_000)),
 ]);
 const upcoming = launches.filter(({ launchAt }) => launchAt.getTime() > now);
+const nextCard = cardForLaunch(placements, upcoming[0]?.id ?? null);
 const drafts = upcoming.filter(({ status }) => status === "draft");
 const { teaserDays, liveHours, recapHours, brandName } = settings;
 const stats = [
@@ -106,6 +108,8 @@ const stats = [
           <h2 class="mb-3 font-semibold text-base">La próxima card</h2>
           <NextLaunchPreview
             client:load
+            style={nextCard?.style}
+            showBrand={nextCard?.showBrand}
             settings={{ teaserDays, liveHours, recapHours, brandName }}
             launches={upcoming
               .slice(0, 2)

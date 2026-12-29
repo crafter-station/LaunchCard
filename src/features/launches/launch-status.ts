@@ -22,8 +22,8 @@ export function describeLaunch(launch: Launch, timing: Timing, now: number) {
   const recapUntil =
     liveUntil + (launch.recapHours ?? timing.recapHours) * HOUR_MS;
   if (now < teaserAt) return "Programado";
-  if (now < launchAt) return "Teaser";
+  if (now < launchAt) return "En anuncio";
   if (now < liveUntil) return "En vivo";
-  if (now < recapUntil) return "Recap";
+  if (now < recapUntil) return "Recién lanzado";
   return "Terminado";
 }

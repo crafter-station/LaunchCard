@@ -5,11 +5,18 @@ import { THEMES } from "./style-options";
 const THUMBNAILS = Object.fromEntries(
   THEMES.map(({ value }) => [
     value,
-    `data:image/svg+xml,${encodeURIComponent(
-      toSvgText(
-        createArt({ theme: value, accent: null, seed: value, phase: "teaser" }),
-      ),
-    )}`,
+    value === "marble"
+      ? "/art/marble-thumb.webp"
+      : `data:image/svg+xml,${encodeURIComponent(
+          toSvgText(
+            createArt({
+              theme: value,
+              accent: null,
+              seed: value,
+              phase: "teaser",
+            }),
+          ),
+        )}`,
   ]),
 ) as Record<CardTheme, string>;
 

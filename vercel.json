@@ -23,7 +23,7 @@
       ]
     },
     {
-      "source": "/(backgrounds|fonts)/(.*)",
+      "source": "/(art|backgrounds|fonts)/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

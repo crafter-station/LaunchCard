@@ -9,7 +9,9 @@ import type {
 } from "@launch-card/core";
 import {
   createArt,
+  createProductHuntLogo,
   createSeal,
+  MARBLE_IMAGE,
   POSTER_THEMES,
   readableOn,
   resolveAccent,
@@ -107,6 +109,22 @@ function createSafeImage(
   return img;
 }
 
+/** Click links always point to this service, wherever the card is embedded. */
+function marbleImage(href = ""): string {
+  try {
+    return new URL(MARBLE_IMAGE, href).href;
+  } catch {
+    return "";
+  }
+}
+
+function productHuntLogo(color = "currentColor"): SVGElement {
+  const logo = toSvgElement(createProductHuntLogo(color));
+  logo.classList.add("lc-ph");
+  logo.setAttribute("aria-hidden", "true");
+  return logo;
+}
+
 function createBrandLink(
   payload: PlacementPayload,
   effectiveScheme: "dark" | "light",
@@ -198,12 +216,7 @@ function createStyledShell(params: {
   const card = el("section", "lc-card");
   card.setAttribute("aria-label", regionLabel);
 
-  if (
-    style.backdrop !== "none" ||
-    style.theme === "aurora" ||
-    style.theme === "halftone" ||
-    style.theme === "blueprint"
-  ) {
+  if (style.backdrop !== "none") {
     const bg = el("div", "lc-bg");
     bg.setAttribute("aria-hidden", "true");
     card.append(bg);
@@ -372,11 +385,14 @@ export function renderAgenda(params: RenderAgendaParams): RenderResult | null {
       seed: payload.key,
       phase: null,
       light: effectiveScheme === "light",
+      image: marbleImage(items[0]?.href),
     }),
   );
   headArt.setAttribute("aria-hidden", "true");
   head.append(headArt);
-  head.append(el("span", "lc-ag-title", messages.agendaTitle));
+  const title = el("span", "lc-ag-title");
+  title.append(productHuntLogo("#ff6154"), messages.agendaTitle);
+  head.append(title);
   card.append(head);
 
   const list = el("div", "lc-ag-list");
@@ -516,6 +532,7 @@ export function renderCard(params: RenderParams): RenderResult | null {
       seed: launch.slug,
       phase,
       light: effectiveScheme === "light",
+      image: marbleImage(launch.href),
     }),
   );
   art.setAttribute("aria-hidden", "true");
@@ -533,6 +550,7 @@ export function renderCard(params: RenderParams): RenderResult | null {
   dot.setAttribute("aria-hidden", "true");
   badge.append(
     dot,
+    productHuntLogo("#ff6154"),
     el("span", "", messages.phaseText(phase, launch.launchAt, now)),
   );
   hero.append(badge);
@@ -601,9 +619,7 @@ export function renderCard(params: RenderParams): RenderResult | null {
 
   const actions = el("div", "lc-actions");
   const cta = el("a", "lc-cta");
-  const vote = el("span", "lc-vote", "▲");
-  vote.setAttribute("aria-hidden", "true");
-  cta.append(vote, messages.cta);
+  cta.append(productHuntLogo(), messages.cta);
   cta.href = safeHref;
   cta.target = "_blank";
   cta.rel = "noopener noreferrer";

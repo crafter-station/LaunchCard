@@ -22,6 +22,20 @@
       "when": 1798563814625,
       "tag": "0002_media",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798576824246,
+      "tag": "0003_replace_removed_themes",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798578222194,
+      "tag": "0004_replace_bauhaus_theme",
+      "breakpoints": true
     }
   ]
 }

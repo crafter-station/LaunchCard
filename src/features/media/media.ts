@@ -28,18 +28,42 @@ function isSafeSvg(bytes: Uint8Array) {
 }
 
 /** Drawing the image again drops metadata and anything that is not pixels. */
-async function toWebp(bytes: Uint8Array, kind: MediaKind) {
-  const size = SIZES[kind];
-  const image = createElement("img", {
-    src: "source",
-    alt: "",
-    style: { width: "100%", height: "100%", objectFit: "cover" },
-  });
+async function draw(
+  bytes: Uint8Array,
+  size: { width: number; height: number },
+  format: "raw" | "webp",
+  frame?: LogoFrame,
+) {
+  const { zoom = 1, x = 0.5, y = 0.5, tile } = frame ?? {};
+  const image = createElement(
+    "div",
+    {
+      style: {
+        position: "relative",
+        display: "flex",
+        overflow: "hidden",
+        width: "100%",
+        height: "100%",
+        backgroundColor: tile,
+      },
+    },
+    createElement("img", {
+      src: "source",
+      alt: "",
+      style: {
+        position: "absolute",
+        left: `${(0.5 - x * zoom) * 100}%`,
+        top: `${(0.5 - y * zoom) * 100}%`,
+        width: `${zoom * 100}%`,
+        height: `${zoom * 100}%`,
+        objectFit: "cover",
+      },
+    }),
+  );
   return new Uint8Array(
     await render(image, {
       ...size,
-      format: "webp",
-      quality: 86,
+      ...(format === "webp" ? { format, quality: 86 } : { format }),
       emoji: false,
       images: {
         sources: [{ src: "source", data: bytes }],
@@ -48,6 +72,60 @@ async function toWebp(bytes: Uint8Array, kind: MediaKind) {
       },
     }),
   );
+}
+
+interface LogoFrame {
+  zoom: number;
+  x: number;
+  y: number;
+  tile?: string;
+}
+
+/**
+ * Trims the empty margin of a square logo. App icons then fill the frame as they are;
+ * loose shapes get a tile they can be read on.
+ */
+export function frameLogo(pixels: Uint8Array): LogoFrame | undefined {
+  const side = Math.sqrt(pixels.length / 4);
+  let covered = 0;
+  let light = 0;
+  let [left, top, right, bottom] = [side, side, 0, 0];
+  for (let index = 0; index < side * side; index += 1) {
+    const [r = 0, g = 0, b = 0, a = 0] = pixels.subarray(
+      index * 4,
+      index * 4 + 4,
+    );
+    if (a < 128) continue;
+    const x = index % side;
+    const y = Math.floor(index / side);
+    left = Math.min(left, x);
+    top = Math.min(top, y);
+    right = Math.max(right, x + 1);
+    bottom = Math.max(bottom, y + 1);
+    covered += 1;
+    light += (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  }
+  if (covered === 0) return undefined;
+  const longest = Math.max(right - left, bottom - top);
+  const frame = {
+    zoom: side / longest,
+    x: (left + right) / 2 / side,
+    y: (top + bottom) / 2 / side,
+  };
+  if (covered / longest ** 2 > 0.75) return frame;
+  return {
+    ...frame,
+    zoom: frame.zoom * 0.72,
+    tile: light / covered > 0.6 ? "#111113" : "#fafafa",
+  };
+}
+
+async function toWebp(bytes: Uint8Array, kind: MediaKind) {
+  const frame =
+    kind === "logo"
+      ? frameLogo(await draw(bytes, { width: 64, height: 64 }, "raw"))
+      : undefined;
+  return draw(bytes, SIZES[kind], "webp", frame);
 }
 
 export async function storeImage(

@@ -4,8 +4,10 @@ import {
   defineAction,
 } from "astro:actions";
 import { GEMINI_API_KEY } from "astro:env/server";
+import { LOCALES } from "@launch-card/core";
 import { z } from "astro/zod";
 import {
+  deleteLaunch,
   LaunchError,
   launchInput,
   saveLaunch,
@@ -107,13 +109,16 @@ export const server = {
     }),
     translate: defineAction({
       accept: "form",
-      input: z.object({ text: z.string().trim().min(1).max(120) }),
-      handler: async ({ text }, context) => {
+      input: z.object({
+        text: z.string().trim().min(1).max(120),
+        to: z.enum(LOCALES),
+      }),
+      handler: async ({ text, to }, context) => {
         requireMember(context);
         if (!GEMINI_API_KEY) {
           throw new ActionError({ code: "NOT_IMPLEMENTED" });
         }
-        return { text: await translateTagline(text, GEMINI_API_KEY) };
+        return { text: await translateTagline(text, to, GEMINI_API_KEY) };
       },
     }),
     save: defineAction({
@@ -126,6 +131,15 @@ export const server = {
         );
         await purgeLaunches(context.cache);
         return { id: launchId };
+      },
+    }),
+    remove: defineAction({
+      accept: "form",
+      input: z.object({ id: z.uuid() }),
+      handler: async ({ id }, context) => {
+        requireMember(context);
+        await reportConflicts(() => deleteLaunch(db, id));
+        await purgeLaunches(context.cache);
       },
     }),
     setStatus: defineAction({

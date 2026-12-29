@@ -5,7 +5,7 @@ import { MEDIA_PATH } from "@/features/media/media-path";
 import type { Database } from "@/lib/db/client";
 import { launches, launchTranslations } from "@/lib/db/schema";
 import { emptyToNull, httpsUrl, optionalInteger } from "@/lib/validation";
-import { fromLimaInput, productHuntLaunchAt } from "./launch-date";
+import { productHuntLaunchAt } from "./launch-date";
 
 const tagline = emptyToNull(z.string().trim().max(120));
 const mediaPath = emptyToNull(z.string().regex(MEDIA_PATH, "Imagen no válida"));
@@ -25,14 +25,6 @@ export const launchInput = z.object({
       "El nombre en el enlace solo admite minúsculas, números y guiones",
     ),
   launchDay: z.iso.date("Elige una fecha").transform(productHuntLaunchAt),
-  eventAt: emptyToNull(
-    z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Fecha no válida")
-      .transform(fromLimaInput)
-      .refine((date) => !Number.isNaN(date.getTime()), "Fecha no válida"),
-  ),
-  eventUrl: emptyToNull(httpsUrl),
   websiteUrl: emptyToNull(httpsUrl),
   teaserUrl: emptyToNull(httpsUrl),
   productHuntUrl: emptyToNull(productHuntUrl),
@@ -182,6 +174,14 @@ export async function saveLaunch(
     }
   }
   return launchId;
+}
+
+export async function deleteLaunch(db: Database, id: string) {
+  const deleted = await db
+    .delete(launches)
+    .where(eq(launches.id, id))
+    .returning({ id: launches.id });
+  if (deleted.length === 0) throw new LaunchError("El producto ya no existe.");
 }
 
 export async function setLaunchStatus(

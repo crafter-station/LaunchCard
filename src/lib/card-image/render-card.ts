@@ -8,7 +8,9 @@ import {
 } from "@launch-card/core";
 import {
   createArt,
+  createProductHuntLogo,
   createSeal,
+  MARBLE_IMAGE,
   resolveAccent,
   toSvgText,
 } from "@launch-card/widget/art";
@@ -37,6 +39,11 @@ const CRAFTER_FONTS = [
   weight,
   data: () => readFile(join(process.cwd(), "public/fonts", `${file}.woff2`)),
 }));
+
+async function readMarble() {
+  const image = await readFile(join(process.cwd(), "public", MARBLE_IMAGE));
+  return `data:image/webp;base64,${image.toString("base64")}`;
+}
 
 export const CARD_IMAGE_WIDTH = 840;
 export const CARD_IMAGE_HEIGHT = 680;
@@ -139,11 +146,20 @@ export async function renderPlacementCardPng(options: {
     const light = payload.style.colorScheme === "light";
     const accent = resolveAccent(
       theme,
-      displayLaunch.accentColor ?? accentColor,
+      accentColor ?? displayLaunch.accentColor,
       light,
     );
     const encoder = new TextEncoder();
     const { day, month } = formatDayMonth(locale, displayLaunch.launchAt);
+    for (const [src, color] of [
+      ["ph-badge", "#ff6154"],
+      ["ph-cta", accent],
+    ] as const) {
+      sources.push({
+        src,
+        data: encoder.encode(toSvgText(createProductHuntLogo(color))),
+      });
+    }
     artSrc = "launch-art";
     sealSrc = "launch-seal";
     sources.push(
@@ -157,6 +173,7 @@ export async function renderPlacementCardPng(options: {
               seed: displayLaunch.slug,
               phase: displayPhase,
               light,
+              ...(theme === "marble" && { image: await readMarble() }),
             }),
           ),
         ),

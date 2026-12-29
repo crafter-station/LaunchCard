@@ -1,10 +1,7 @@
 import { neon } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-http";
 import { z } from "zod";
-import {
-  fromLimaInput,
-  productHuntLaunchAt,
-} from "../src/features/launches/launch-date";
+import { productHuntLaunchAt } from "../src/features/launches/launch-date";
 import { launches } from "../src/lib/db/schema";
 
 const calendar = [
@@ -30,7 +27,6 @@ if ((await db.$count(launches)) > 0) {
         name,
         slug,
         launchAt: productHuntLaunchAt(day),
-        eventAt: fromLimaInput(`${day}T10:00`),
       })),
     )
     .onConflictDoNothing()

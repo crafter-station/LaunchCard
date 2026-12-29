@@ -202,7 +202,7 @@ describe("GET /card/:key.png", () => {
       publicKey: KEY_CARD,
       name: "README",
       kind: "readme",
-      style: { ...DEFAULT_CARD_STYLE, theme: "aurora" },
+      style: { ...DEFAULT_CARD_STYLE, theme: "marble" },
       showBrand: true,
     });
 

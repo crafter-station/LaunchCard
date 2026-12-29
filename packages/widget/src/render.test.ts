@@ -251,7 +251,6 @@ describe("renderCard", () => {
         ...DEFAULT_CARD_STYLE,
         format: "agenda",
         theme: "andes",
-        backdrop: "dots",
         borderEffect: "gradient",
       },
       launches: [second, expired, first],

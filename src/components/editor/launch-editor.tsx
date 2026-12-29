@@ -1,23 +1,27 @@
 import { actions } from "astro:actions";
-import { type CardStyle, DEFAULT_CARD_STYLE } from "@launch-card/core";
+import { DEFAULT_CARD_STYLE } from "@launch-card/core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Toaster } from "@/components/ui/sonner";
-import { Switch } from "@/components/ui/switch";
 import {
   formatLima,
   productHuntLaunchAt,
 } from "@/features/launches/launch-date";
 import { BACKGROUNDS, backgroundUrl } from "@/features/media/backgrounds";
+import type { LaunchCard } from "@/features/placements/card-for-launch";
 import { toSlug } from "@/lib/slug";
 import { ColorPicker } from "./color-picker";
 import { EditorField, EditorSection, Segmented } from "./controls";
@@ -30,8 +34,6 @@ import {
   type PreviewLaunch,
   type PreviewSettings,
 } from "./preview-payload";
-import { FORMATS, radiusFor, SCHEMES } from "./style-options";
-import { ThemePicker } from "./theme-picker";
 import { toFormData, useBusy, useUnsavedWarning } from "./use-save";
 
 export interface LaunchDraft {
@@ -45,8 +47,6 @@ export interface LaunchDraft {
   logoUrl: string;
   coverUrl: string;
   launchDay: string;
-  eventAt: string;
-  eventUrl: string;
   websiteUrl: string;
   productHuntUrl: string;
   teaserUrl: string;
@@ -58,19 +58,17 @@ export interface LaunchDraft {
 interface Props {
   initial: LaunchDraft;
   others: PreviewLaunch[];
+  card: LaunchCard | null;
   settings: PreviewSettings;
   canTranslate: boolean;
 }
 
 const TAGLINE_MAX = 60;
-const TIMES = Array.from({ length: 48 }, (_, index) => {
-  const hour = String(Math.floor(index / 2)).padStart(2, "0");
-  return `${hour}:${index % 2 ? "30" : "00"}`;
-});
 
 export function LaunchEditor({
   initial,
   others,
+  card,
   settings,
   canTranslate,
 }: Props) {
@@ -82,7 +80,6 @@ export function LaunchEditor({
   );
   const [translating, setTranslating] = useState(false);
   const [importing, setImporting] = useState(false);
-  const [style, setStyle] = useState<CardStyle>(DEFAULT_CARD_STYLE);
   const [mounted, setMounted] = useState(false);
   const translatedFrom = useRef(initial.taglineEs);
   const { busy, run } = useBusy();
@@ -112,32 +109,47 @@ export function LaunchEditor({
               ...launchesAfter(others, draft.launchDay),
             ],
             settings,
-            style,
+            style: card?.style ?? DEFAULT_CARD_STYLE,
+            showBrand: card?.showBrand ?? true,
           })
         : null,
-    [mounted, draft, others, settings, style],
+    [mounted, draft, others, settings, card],
   );
 
-  async function translate(force = false) {
-    const text = draft.taglineEs.trim();
-    if (!text) return draft.taglineEn;
-    if (!force && draft.taglineEn && text === translatedFrom.current) {
-      return draft.taglineEn;
-    }
+  async function translate(text: string, to: "es" | "en") {
+    if (!text.trim()) return null;
     setTranslating(true);
     const { data, error } = await actions.launches.translate(
-      toFormData({ text }),
+      toFormData({ text: text.trim(), to }),
     );
     setTranslating(false);
     if (error) {
       toast.warning(
-        "No se pudo traducir. Puedes escribir el inglés o intentarlo luego.",
+        "No se pudo traducir. Escríbelo a mano o inténtalo de nuevo.",
       );
+      return null;
+    }
+    return data.text;
+  }
+
+  async function translateToEnglish(text = draft.taglineEs, force = false) {
+    const source = text.trim();
+    if (!force && draft.taglineEn && source === translatedFrom.current) {
       return draft.taglineEn;
     }
-    translatedFrom.current = text;
-    update({ taglineEn: data.text });
-    return data.text;
+    const taglineEn = await translate(source, "en");
+    if (taglineEn === null) return draft.taglineEn;
+    translatedFrom.current = source;
+    update({ taglineEn });
+    return taglineEn;
+  }
+
+  async function translateToSpanish(english: string) {
+    const taglineEs = await translate(english, "es");
+    if (taglineEs === null) return;
+    translatedFrom.current = taglineEs;
+    setAutoEnglish(false);
+    update({ taglineEs, taglineEn: english });
   }
 
   async function importSite() {
@@ -170,10 +182,15 @@ export function LaunchEditor({
         ? `Listo: se trajo ${found.join(" y ")}`
         : "Esa web no publica logo ni portada. Súbelos aquí.",
     );
+    if (!canTranslate || !tagline || draft.taglineEs) return;
+    if (isSpanish) await translateToEnglish(tagline);
+    else await translateToSpanish(draft.taglineEn || tagline);
   }
 
   async function save() {
-    const taglineEn = autoEnglish ? await translate() : draft.taglineEn;
+    const taglineEn = autoEnglish
+      ? await translateToEnglish()
+      : draft.taglineEn;
     const next = { ...draft, taglineEn };
     const { id, status: _status, ...fields } = next;
     const { data, error } = await actions.launches.save(
@@ -185,6 +202,15 @@ export function LaunchEditor({
     setSaved(stored);
     window.history.replaceState(null, "", `/launches/${data.id}`);
     return stored;
+  }
+
+  async function remove() {
+    const { error } = await actions.launches.remove(
+      toFormData({ id: draft.id }),
+    );
+    if (error) throw error;
+    setSaved(draft);
+    window.location.assign("/launches");
   }
 
   async function changeStatus(id: string, status: "published" | "paused") {
@@ -207,7 +233,6 @@ export function LaunchEditor({
   ];
   const ready = checklist.every(({ done }) => done);
   const published = draft.status === "published";
-  const [eventDay = "", eventTime = "10:00"] = draft.eventAt.split("T");
   const taglineLeft = TAGLINE_MAX - draft.taglineEs.length;
 
   return (
@@ -234,7 +259,7 @@ export function LaunchEditor({
             Productos
           </a>
           <h1 className="font-semibold text-2xl tracking-tight">
-            {draft.name || "Nuevo lanzamiento"}
+            {draft.name || "Nuevo producto"}
           </h1>
         </div>
         <div className="flex items-center gap-2">
@@ -289,7 +314,7 @@ export function LaunchEditor({
             <EditorField
               label="Web del producto"
               htmlFor="websiteUrl"
-              hint="Pégala y trae el nombre, el logo y la portada."
+              hint="Pégala y trae el nombre, la frase, el logo y la portada."
             >
               <div className="flex gap-2">
                 <Input
@@ -377,14 +402,35 @@ export function LaunchEditor({
               />
             </EditorField>
             <EditorField
-              label="Frase corta"
+              label="Frase corta en español"
               htmlFor="taglineEs"
               hint="Di qué hace, en pocas palabras."
               aside={
-                <span
-                  className={`text-xs tabular-nums ${taglineLeft < 0 ? "text-amber-400" : "text-muted-foreground"}`}
-                >
-                  {draft.taglineEs.length}/{TAGLINE_MAX}
+                <span className="flex items-center gap-2">
+                  {canTranslate && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      disabled={
+                        translating || !(draft.taglineEn || draft.taglineEs)
+                      }
+                      onClick={() =>
+                        translateToSpanish(draft.taglineEn || draft.taglineEs)
+                      }
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="icon-[lucide--languages] size-3.5"
+                      />
+                      Traducir del inglés
+                    </Button>
+                  )}
+                  <span
+                    className={`text-xs tabular-nums ${taglineLeft < 0 ? "text-amber-400" : "text-muted-foreground"}`}
+                  >
+                    {draft.taglineEs.length}/{TAGLINE_MAX}
+                  </span>
                 </span>
               }
             >
@@ -395,7 +441,7 @@ export function LaunchEditor({
                 value={draft.taglineEs}
                 onChange={({ target }) => update({ taglineEs: target.value })}
                 onBlur={() => {
-                  if (autoEnglish) void translate();
+                  if (autoEnglish) void translateToEnglish();
                 }}
               />
             </EditorField>
@@ -416,7 +462,7 @@ export function LaunchEditor({
                     disabled={translating || !draft.taglineEs}
                     onClick={() => {
                       setAutoEnglish(true);
-                      void translate(true);
+                      void translateToEnglish(draft.taglineEs, true);
                     }}
                   >
                     <span
@@ -449,9 +495,9 @@ export function LaunchEditor({
           </EditorSection>
 
           <EditorSection
-            icon="icon-[lucide--calendar-days]"
-            title="Fecha"
-            description="La card aparece y desaparece sola."
+            icon="icon-[akar-icons--product-hunt-fill]"
+            title="Product Hunt"
+            description="Cuándo sale y a dónde lleva el botón de la card."
           >
             <EditorField
               label="Día en Product Hunt"
@@ -477,87 +523,8 @@ export function LaunchEditor({
                 card según tus Ajustes.
               </p>
             )}
-            <div className="grid gap-4 border-t pt-6">
-              <label
-                htmlFor="hasEvent"
-                className="flex cursor-pointer items-center justify-between gap-4"
-              >
-                <span>
-                  <span className="block font-medium text-sm">
-                    Reunión del equipo
-                  </span>
-                  <span className="text-muted-foreground text-xs">
-                    Solo se ve en este panel.
-                  </span>
-                </span>
-                <Switch
-                  id="hasEvent"
-                  checked={draft.eventAt !== ""}
-                  disabled={!draft.launchDay && !draft.eventAt}
-                  onCheckedChange={(on) =>
-                    update(
-                      on
-                        ? { eventAt: `${draft.launchDay}T10:00` }
-                        : { eventAt: "", eventUrl: "" },
-                    )
-                  }
-                />
-              </label>
-              {draft.eventAt && (
-                <div className="grid gap-4 sm:grid-cols-[1fr_130px]">
-                  <DatePicker
-                    id="eventDay"
-                    value={eventDay}
-                    placeholder="Elige el día"
-                    onChange={(day) =>
-                      update({ eventAt: `${day}T${eventTime}` })
-                    }
-                  />
-                  <Select
-                    value={eventTime}
-                    onValueChange={(time) =>
-                      update({ eventAt: `${eventDay}T${time}` })
-                    }
-                  >
-                    <SelectTrigger
-                      className="w-full"
-                      aria-label="Hora de la reunión en Lima"
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {[...new Set([...TIMES, eventTime])]
-                        .sort()
-                        .map((time) => (
-                          <SelectItem key={time} value={time}>
-                            {time}
-                          </SelectItem>
-                        ))}
-                    </SelectContent>
-                  </Select>
-                  <Input
-                    type="url"
-                    pattern="https://.*"
-                    aria-label="Enlace de la reunión"
-                    placeholder="https://meet.google.com/…"
-                    className="sm:col-span-2"
-                    value={draft.eventUrl}
-                    onChange={({ target }) =>
-                      update({ eventUrl: target.value })
-                    }
-                  />
-                </div>
-              )}
-            </div>
-          </EditorSection>
-
-          <EditorSection
-            icon="icon-[lucide--link]"
-            title="Enlaces"
-            description="A dónde lleva el botón de la card."
-          >
             <EditorField
-              label="Product Hunt"
+              label="Enlace del lanzamiento"
               htmlFor="productHuntUrl"
               hint="Desde el lanzamiento, el botón lleva aquí. Puedes agregarlo después."
             >
@@ -642,7 +609,7 @@ export function LaunchEditor({
                   }
                 />
               </EditorField>
-              <EditorField label="Si coincide con otro lanzamiento">
+              <EditorField label="Si coincide con otro producto">
                 <Segmented
                   label="Prioridad"
                   value={draft.priority}
@@ -656,6 +623,45 @@ export function LaunchEditor({
               </EditorField>
             </div>
           </details>
+          {draft.id && (
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-6">
+              <div>
+                <h2 className="font-semibold">Eliminar producto</h2>
+                <p className="mt-1 text-muted-foreground text-sm">
+                  Si solo quieres ocultarlo, usa Pausar.
+                </p>
+              </div>
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button type="button" variant="destructive" disabled={busy}>
+                    <span
+                      aria-hidden="true"
+                      className="icon-[lucide--trash-2] size-4"
+                    />
+                    Eliminar
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>¿Eliminar {saved.name}?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Desaparecerá de todas las cards y se borrarán sus
+                      métricas. No se puede deshacer.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                    <AlertDialogAction
+                      variant="destructive"
+                      onClick={() => run(remove)}
+                    >
+                      Sí, eliminar
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </div>
+          )}
         </div>
 
         {payload && (
@@ -663,50 +669,23 @@ export function LaunchEditor({
             payload={payload}
             extra={
               <>
-                <div className="grid gap-4 border-t px-1 pt-4">
-                  <div>
-                    <h3 className="font-medium text-sm">
-                      Míralo en cada diseño
-                    </h3>
-                    <p className="mt-0.5 text-muted-foreground text-xs">
-                      Aquí solo pruebas.{" "}
-                      {draft.id ? (
-                        <a
-                          href={`/placements/new?product=${draft.id}`}
-                          className="text-foreground underline underline-offset-4"
-                        >
-                          Crear una card con este producto
-                        </a>
-                      ) : (
-                        "Al guardar, podrás crear su card."
-                      )}
-                    </p>
-                  </div>
-                  <Segmented
-                    label="Formato"
-                    value={style.format}
-                    choices={FORMATS}
-                    onChange={(format) => setStyle({ ...style, format })}
-                  />
-                  <Segmented
-                    label="Modo de color"
-                    value={style.colorScheme}
-                    choices={SCHEMES.slice(0, 2)}
-                    onChange={(colorScheme) =>
-                      setStyle({ ...style, colorScheme })
-                    }
-                  />
-                  <ThemePicker
-                    value={style.theme}
-                    onChange={(theme) =>
-                      setStyle({
-                        ...style,
-                        theme,
-                        radius: radiusFor(theme, style.radius),
-                      })
-                    }
-                  />
-                </div>
+                <p className="border-t px-1 pt-4 text-muted-foreground text-sm">
+                  {card
+                    ? "Así se ve en su card. "
+                    : "Diseño de muestra: aún no tiene card. "}
+                  {(card || draft.id) && (
+                    <a
+                      href={
+                        card
+                          ? `/placements/${card.id}`
+                          : `/placements/new?product=${draft.id}`
+                      }
+                      className="text-foreground underline underline-offset-4"
+                    >
+                      {card ? "Cambiar diseño" : "Crear su card"}
+                    </a>
+                  )}
+                </p>
                 {!published && (
                   <ul className="grid gap-2 border-t px-1 pt-4 text-sm">
                     {checklist.map(({ label, done }) => (

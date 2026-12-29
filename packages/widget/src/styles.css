@@ -95,6 +95,7 @@
   inset: 0;
   z-index: 0;
   pointer-events: none;
+  mask-image: linear-gradient(transparent 48%, #000 78%);
 }
 .lc-fx {
   position: absolute;
@@ -121,6 +122,9 @@
   flex: 1 1 auto;
   padding: 0 18px 18px;
 }
+.lc-card > .lc-hero {
+  z-index: auto;
+}
 .lc-hero {
   position: relative;
   aspect-ratio: 2;
@@ -132,6 +136,9 @@
   inset: 0;
   width: 100%;
   height: 100%;
+}
+.lc-hero > :is(.lc-badge, .lc-seal, .lc-date) {
+  z-index: 2;
 }
 .lc-seal {
   position: absolute;
@@ -199,7 +206,7 @@
   border-radius: calc(var(--lc-radius) * 0.9);
   object-fit: cover;
   flex-shrink: 0;
-  background: var(--lc-accent);
+  background: var(--lc-bg);
   box-shadow:
     0 0 0 4px var(--lc-bg),
     0 10px 22px -6px rgba(0, 0, 0, 0.6);
@@ -286,8 +293,10 @@
     filter 140ms ease,
     transform 140ms ease;
 }
-.lc-vote {
-  font-size: 11px;
+.lc-ph {
+  flex: none;
+  width: 1.35em;
+  height: 1.35em;
 }
 .lc-cta:hover {
   filter: brightness(1.08);
@@ -403,6 +412,9 @@
   overflow: hidden;
 }
 .lc-ag-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   position: absolute;
   left: 12px;
   bottom: 12px;
@@ -662,65 +674,48 @@
     var(--lc-accent)
   );
 }
+.lc-root[data-border]:not([data-border="hairline"]) .lc-shell {
+  padding: 2px;
+}
+.lc-root[data-poster] .lc-bg {
+  z-index: 1;
+}
+.lc-root[data-format="horizontal"] .lc-bg {
+  mask-image: linear-gradient(90deg, #000 30%, transparent 56%);
+}
+.lc-root[data-format="horizontal"]:not([data-poster]) .lc-bg,
+.lc-root[data-format="bar"] .lc-bg {
+  z-index: 0;
+  mask-image: linear-gradient(90deg, transparent 36%, #000 70%);
+}
+.lc-root:not([data-backdrop="none"]) .lc-countdown {
+  background: var(--lc-bg);
+}
 .lc-root[data-backdrop="grid"] .lc-bg {
   background-image:
-    linear-gradient(var(--lc-border) 1px, transparent 1px),
-    linear-gradient(90deg, var(--lc-border) 1px, transparent 1px);
-  background-size: 20px 20px;
-  opacity: 0.32;
+    linear-gradient(var(--lc-fg) 1px, transparent 1px),
+    linear-gradient(90deg, var(--lc-fg) 1px, transparent 1px);
+  background-size: 24px 24px;
+  opacity: 0.07;
 }
 .lc-root[data-backdrop="dots"] .lc-bg {
-  background-image: radial-gradient(var(--lc-muted) 1px, transparent 1px);
-  background-size: 14px 14px;
-  opacity: 0.2;
+  background-image: radial-gradient(var(--lc-fg) 0.8px, transparent 1.2px);
+  background-size: 12px 12px;
+  opacity: 0.18;
 }
 .lc-root[data-backdrop="noise"] .lc-bg {
-  background-image:
-    repeating-linear-gradient(45deg, var(--lc-fg) 0 1px, transparent 1px 4px),
-    repeating-linear-gradient(
-      -45deg,
-      var(--lc-muted) 0 1px,
-      transparent 1px 5px
-    );
-  opacity: 0.05;
-}
-.lc-root[data-theme="aurora"] .lc-bg {
-  background-image:
-    radial-gradient(
-      circle at 85% 10%,
-      color-mix(in srgb, var(--lc-accent) 26%, transparent),
-      transparent 58%
-    ),
-    radial-gradient(
-      circle at 12% 95%,
-      color-mix(in srgb, #38bdf8 18%, transparent),
-      transparent 55%
-    );
-  opacity: 1;
-}
-.lc-root[data-theme="glass"] .lc-card {
-  background: color-mix(in srgb, var(--lc-bg) 84%, transparent);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
-}
-.lc-root[data-theme="blueprint"] .lc-bg {
-  background-image:
-    linear-gradient(var(--lc-border) 1px, transparent 1px),
-    linear-gradient(90deg, var(--lc-border) 1px, transparent 1px);
-  background-size: 16px 16px;
-  opacity: 0.35;
-}
-.lc-root[data-theme="blueprint"] .lc-name,
-.lc-root[data-theme="blueprint"] .lc-countdown {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--lc-fg) 0 1px,
+    transparent 1px 8px
+  );
+  opacity: 0.07;
 }
 .lc-root[data-theme="pixel"] {
   --lc-radius: 0px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 .lc-root[data-theme="pixel"] .lc-shell {
-  overflow: visible;
   box-shadow: 6px 6px 0 var(--lc-accent);
 }
 .lc-root[data-theme="pixel"] .lc-logo,
@@ -749,9 +744,11 @@
   inset: 0;
   background: linear-gradient(transparent 12%, var(--lc-bg) 60%);
 }
-.lc-root[data-poster] .lc-hero > .lc-badge,
-.lc-root[data-poster] .lc-hero > .lc-date {
-  z-index: 1;
+.lc-root[data-poster] :is(.lc-badge, .lc-date) {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 9px;
 }
 .lc-root[data-poster] .lc-date {
   position: absolute;
@@ -767,7 +764,6 @@
   color: var(--lc-fg);
   background: var(--lc-bg);
   border-radius: 6px;
-  padding: 5px 7px;
 }
 .lc-root[data-poster]:is([data-format="vertical"], [data-format="floating"])
   .lc-cover {
@@ -803,6 +799,9 @@
   margin: 0;
   border-radius: calc(var(--lc-radius) * 0.65);
   box-shadow: none;
+}
+.lc-root[data-poster] img.lc-logo {
+  background: none;
 }
 .lc-root[data-poster] .lc-mono {
   font-size: 26px;
@@ -860,7 +859,7 @@
 .lc-root[data-theme="crafter"] {
   font-family: "Crafter Sans Text", ui-sans-serif, system-ui, sans-serif;
 }
-.lc-root[data-theme="crafter"] .lc-shell::after {
+.lc-root[data-theme="crafter"][data-border="hairline"] .lc-shell::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -888,7 +887,7 @@
     600 11px / 1.3 "Crafter Sans Text",
     ui-sans-serif,
     sans-serif;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--lc-fg);
   background: var(--lc-bg);
@@ -900,6 +899,11 @@
 }
 .lc-root[data-theme="crafter"] .lc-cta {
   font-weight: 600;
+}
+.lc-root[data-theme="crafter"][data-format="bar"] .lc-badge {
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
 }
 .lc-root[data-theme="crafter"] .lc-footer {
   background: var(--lc-bg);
@@ -913,15 +917,51 @@
   border: 1px solid var(--lc-border);
   border-radius: 0;
 }
-.lc-root[data-theme="halftone"] .lc-bg {
-  background-image: radial-gradient(var(--lc-muted) 0.7px, transparent 0.8px);
-  background-size: 9px 9px;
-  opacity: 0.32;
+.lc-root[data-theme="marble"] .lc-hero::after {
+  background: linear-gradient(transparent 26%, var(--lc-bg) 62%);
+}
+.lc-root[data-theme="marble"][data-format="horizontal"] .lc-hero::after {
+  background: linear-gradient(90deg, var(--lc-bg) 44%, transparent 72%);
+}
+.lc-root[data-theme="marble"][data-format="bar"] .lc-hero::after {
+  background: none;
+}
+.lc-root[data-theme="marble"] .lc-name {
+  width: fit-content;
+  padding: 2px 8px 4px;
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  color: var(--lc-on-accent);
+  background: var(--lc-accent);
+}
+.lc-root[data-theme="marble"][data-format="bar"] .lc-name {
+  font-size: 17px;
+}
+.lc-root[data-theme="marble"] :is(.lc-badge, .lc-next) {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.lc-root[data-theme="liftoff"] .lc-hero::after {
+  background: linear-gradient(transparent 34%, var(--lc-bg) 66%);
+}
+.lc-root[data-theme="liftoff"][data-format="horizontal"] .lc-hero::after {
+  background: linear-gradient(90deg, var(--lc-bg) 38%, transparent 66%);
+}
+.lc-root[data-theme="liftoff"][data-format="bar"] .lc-hero::after {
+  background: none;
+}
+.lc-root[data-theme="liftoff"] .lc-name {
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+}
+.lc-root[data-theme="liftoff"][data-format="bar"] .lc-name {
+  font-size: 17px;
 }
 .lc-root[data-cursor="spotlight"] .lc-fx {
   background: radial-gradient(
     circle 140px at 50% 50%,
-    color-mix(in srgb, var(--lc-accent) 20%, transparent),
+    color-mix(in srgb, var(--lc-accent) 42%, transparent),
     transparent 70%
   );
   transform: translate3d(var(--lc-sx, 0px), var(--lc-sy, 0px), 0);
@@ -938,8 +978,10 @@
   opacity: 0.55;
   transform: translate3d(var(--lc-hx, 0%), var(--lc-hy, 0%), 0);
 }
-.lc-root[data-anim="beam"] .lc-beam {
-  opacity: 0.85;
+.lc-root[data-border="beam"] .lc-beam {
+  opacity: 1;
+}
+.lc-root[data-border="beam"]:not([data-anim="none"]) .lc-beam {
   animation: lc-spin 6s linear infinite;
 }
 .lc-root[data-anim="live"] .lc-dot {
@@ -952,8 +994,13 @@
   opacity: 0.9;
 }
 .lc-root[data-anim="cursor"][data-cursor="tilt"][data-hover="1"] .lc-shell {
-  transform: perspective(700px) rotateX(var(--lc-rx, 0deg))
-    rotateY(var(--lc-ry, 0deg));
+  transform: perspective(700px) rotateX(calc(var(--lc-rx, 0deg) * 2))
+    rotateY(calc(var(--lc-ry, 0deg) * 2));
+}
+@media (max-height: 520px) {
+  .lc-root[data-format="floating"] .lc-countdown {
+    display: none;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .lc-shell,
@@ -962,7 +1009,7 @@
   .lc-close,
   .lc-dot-pip,
   .lc-ag-row,
-  .lc-root[data-anim="beam"] .lc-beam,
+  .lc-root[data-border="beam"]:not([data-anim="none"]) .lc-beam,
   .lc-root[data-anim="live"] .lc-dot,
   .lc-root[data-hover="1"] .lc-ring {
     animation: none;

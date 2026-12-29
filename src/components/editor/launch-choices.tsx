@@ -35,7 +35,7 @@ export function LaunchChoices({
   }
   return (
     <ul className="divide-y overflow-hidden rounded-lg border">
-      {launches.map(({ id, name, day, logoUrl, accentColor, isPublished }) => {
+      {launches.map(({ id, name, day, logoUrl, isPublished }) => {
         const chosen = chosenIds.includes(id);
         return (
           <li key={id}>
@@ -60,8 +60,7 @@ export function LaunchChoices({
                   alt=""
                   width={32}
                   height={32}
-                  className="size-8 shrink-0 rounded-md bg-neutral-50 object-cover"
-                  style={{ backgroundColor: accentColor ?? undefined }}
+                  className="size-8 shrink-0 rounded-md object-cover"
                 />
               ) : (
                 <span

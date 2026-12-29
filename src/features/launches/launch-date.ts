@@ -48,13 +48,3 @@ const limaFormat = new Intl.DateTimeFormat("es-PE", {
 export function formatLima(instant: Date) {
   return limaFormat.format(instant);
 }
-
-export function toLimaInput(instant: Date | null) {
-  return instant
-    ? new Date(instant.getTime() - 300 * MINUTE_MS).toISOString().slice(0, 16)
-    : "";
-}
-
-export function fromLimaInput(value: string) {
-  return new Date(`${value}:00-05:00`);
-}

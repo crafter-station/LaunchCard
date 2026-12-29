@@ -1,4 +1,5 @@
 ---
+import { FORMATS, THEMES } from "@/components/editor/style-options";
 import HowItWorks from "@/components/how-it-works.astro";
 import { buttonVariants } from "@/components/ui/button";
 import { listPlacements } from "@/features/placements/placements";
@@ -6,12 +7,13 @@ import PanelLayout from "@/layouts/panel-layout.astro";
 import { db } from "@/lib/db/client";
 
 const placements = await listPlacements(db);
-const kinds = { web: "Web", readme: "README", desktop: "Escritorio" };
+const labelOf = (choices: { value: string; label: string }[], value: string) =>
+  choices.find((choice) => choice.value === value)?.label;
 ---
 
 <PanelLayout
   title="Cards"
-  description="Cada card anuncia tus productos en una web o app."
+  description="Elige productos y un diseño, y comparte el código con el equipo."
 >
   <a slot="actions" href="/placements/new" class={buttonVariants()}>
     Nueva card
@@ -32,10 +34,8 @@ const kinds = { web: "Web", readme: "README", desktop: "Escritorio" };
             >
               <span class="min-w-40 font-medium">{placement.name}</span>
               <span class="text-muted-foreground">
-                {kinds[placement.kind]} ·{" "}
-                {placement.mode === "auto"
-                  ? "Muestra todos los productos"
-                  : "Muestra solo algunos"}
+                {labelOf(FORMATS, placement.style.format)} · tema{" "}
+                {labelOf(THEMES, placement.style.theme)}
               </span>
               <span class="ml-auto">
                 {placement.isActive ? "Activo" : "En pausa"}

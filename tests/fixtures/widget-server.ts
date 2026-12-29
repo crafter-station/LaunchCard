@@ -167,37 +167,36 @@ function buildPayloads(
     ThemeMonoLight02: makeTheme("ThemeMonoLight02", {
       theme: "mono",
       colorScheme: "light",
-      backdrop: "dots",
     }),
     ThemeAuroraDk003: makeTheme("ThemeAuroraDk003", {
-      theme: "aurora",
+      theme: "marble",
       colorScheme: "dark",
       borderEffect: "gradient",
       accentColor: "#7c3aed",
     }),
     ThemeAuroraLt004: makeTheme("ThemeAuroraLt004", {
-      theme: "aurora",
+      theme: "marble",
       colorScheme: "light",
       borderEffect: "gradient",
       accentColor: "#2563eb",
     }),
     ThemeGlassDk0005: makeTheme("ThemeGlassDk0005", {
-      theme: "glass",
+      theme: "liftoff",
       colorScheme: "dark",
       borderEffect: "beam",
     }),
     ThemeGlassLt0006: makeTheme("ThemeGlassLt0006", {
-      theme: "glass",
+      theme: "liftoff",
       colorScheme: "light",
       borderEffect: "hairline",
     }),
     ThemeBlueprDk007: makeTheme("ThemeBlueprDk007", {
-      theme: "blueprint",
+      theme: "crafter",
       colorScheme: "dark",
       accentColor: "#38bdf8",
     }),
     ThemeBlueprLt008: makeTheme("ThemeBlueprLt008", {
-      theme: "blueprint",
+      theme: "crafter",
       colorScheme: "light",
       accentColor: "#0284c7",
     }),
@@ -214,13 +213,11 @@ function buildPayloads(
     ThemeAndesDk0011: makeTheme("ThemeAndesDk0011", {
       theme: "andes",
       colorScheme: "dark",
-      backdrop: "noise",
       accentColor: "#e8a855",
     }),
     ThemeAndesLt0012: makeTheme("ThemeAndesLt0012", {
       theme: "andes",
       colorScheme: "light",
-      backdrop: "dots",
       accentColor: "#c25934",
     }),
     ThemeHoloDk00013: makeTheme("ThemeHoloDk00013", {
@@ -239,7 +236,6 @@ function buildPayloads(
         format: "agenda",
         theme: "mono",
         colorScheme: "dark",
-        backdrop: "grid",
       },
       [distilledLive, openheroNext, macaUpcoming],
     ),

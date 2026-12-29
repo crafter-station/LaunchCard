@@ -72,6 +72,13 @@ export function CardPreview({
     if (!rendered) return;
 
     host.dataset.format = format;
+    if (format === "floating") {
+      // On a real site it is fixed to a corner, which would crop it in this box.
+      Object.assign(rendered.root.style, {
+        position: "static",
+        margin: "0 auto",
+      });
+    }
     shadow.append(rendered.root);
     shadow.addEventListener("click", (event) => event.preventDefault(), {
       signal,

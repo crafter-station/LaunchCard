@@ -10,6 +10,7 @@ import {
   POSTER_THEMES,
   readableOn,
   resolveAccent,
+  SQUARE_THEMES,
 } from "@launch-card/widget/art";
 import { THEME_PALETTES } from "@launch-card/widget/themes";
 
@@ -37,6 +38,7 @@ interface Palette {
   pillText: string;
 }
 
+const UPPERCASE_THEMES: CardTheme[] = ["grain", "halftone", "bitmap"];
 const DAY_MS = 86_400_000;
 
 function hexToRgba(hex: string, alpha: number): string {
@@ -73,9 +75,11 @@ function resolvePalette(
       };
 
   switch (theme) {
-    case "crafter": {
+    case "crafter":
+    case "marble":
+    case "liftoff": {
       const { bg, surface, border, fg, muted } =
-        THEME_PALETTES.crafter[isLight ? "light" : "dark"];
+        THEME_PALETTES[theme][isLight ? "light" : "dark"];
       return {
         bg,
         surface,
@@ -86,25 +90,6 @@ function resolvePalette(
         pillText: fg,
       };
     }
-    case "aurora":
-      return {
-        ...base,
-        bgImage: `radial-gradient(circle at 88% 12%, ${hexToRgba(accent, isLight ? 0.24 : 0.34)}, transparent 58%)`,
-      };
-    case "glass":
-      return {
-        ...base,
-        surface: isLight ? "rgba(255,255,255,0.8)" : "rgba(24,24,27,0.82)",
-        bgImage: `linear-gradient(135deg, ${hexToRgba(accent, isLight ? 0.14 : 0.2)}, transparent 65%)`,
-      };
-    case "blueprint":
-      return {
-        ...base,
-        bg: isLight ? "#f0f6ff" : "#071426",
-        surface: isLight ? "#ffffff" : "#0b1e38",
-        border: isLight ? "#bfdbfe" : "#1d4ed8",
-        muted: isLight ? "#1e40af" : "#93c5fd",
-      };
     case "holo":
       return {
         ...base,
@@ -191,12 +176,12 @@ export function LaunchCardImage({
   const isLight = style.colorScheme === "light";
   const accent = resolveAccent(
     style.theme,
-    launch?.accentColor ?? style.accentColor,
+    style.accentColor ?? launch?.accentColor ?? null,
     isLight,
   );
   const poster = POSTER_THEMES.includes(style.theme);
   const palette = resolvePalette(style.theme, isLight, accent);
-  const square = style.theme === "pixel" || style.theme === "crafter";
+  const square = SQUARE_THEMES.includes(style.theme);
   const borderRadius = square ? 0 : Math.min(24, style.radius);
   const ctaText =
     locale === "es" ? "Ver en Product Hunt" : "View on Product Hunt";
@@ -298,14 +283,7 @@ export function LaunchCardImage({
           fontWeight: 600,
         }}
       >
-        <div
-          style={{
-            width: 16,
-            height: 16,
-            borderRadius: 999,
-            backgroundColor: accent,
-          }}
-        />
+        <img src="ph-badge" alt="" style={{ width: 32, height: 32 }} />
         {getStatusLabel(phase, launch.launchAt, nowMs, locale)}
       </div>
       {sealSrc !== null && !poster && (
@@ -335,7 +313,8 @@ export function LaunchCardImage({
           overflow: "hidden",
           border: poster ? "none" : `9px solid ${cardColor}`,
           borderRadius: square ? 0 : 42,
-          backgroundColor: accent,
+          backgroundColor:
+            logoSrc === null ? accent : poster ? "transparent" : cardColor,
           color: readableOn(accent),
           fontSize: 86,
           fontWeight: 800,
@@ -370,9 +349,15 @@ export function LaunchCardImage({
             fontWeight: style.theme === "crafter" ? 500 : 800,
             letterSpacing: "-0.03em",
             lineHeight: 1.05,
+            ...(style.theme === "marble" && {
+              alignSelf: "flex-start",
+              padding: "2px 16px 8px",
+              backgroundColor: accent,
+              color: readableOn(accent),
+            }),
           }}
         >
-          {poster && style.theme !== "mono" && style.theme !== "crafter"
+          {UPPERCASE_THEMES.includes(style.theme)
             ? truncate(launch.name, 20).toUpperCase()
             : truncate(launch.name, 22)}
         </span>
@@ -403,14 +388,7 @@ export function LaunchCardImage({
             fontWeight: 700,
           }}
         >
-          <div
-            style={{
-              width: 20,
-              height: 17,
-              backgroundColor: accent,
-              clipPath: "polygon(50% 0, 100% 100%, 0 100%)",
-            }}
-          />
+          <img src="ph-cta" alt="" style={{ width: 32, height: 32 }} />
           {ctaText}
         </span>
         {brand !== null && (

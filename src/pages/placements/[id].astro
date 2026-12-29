@@ -30,9 +30,6 @@ const preselected = launches.some((launch) => launch.id === requestedId)
 const initial: PlacementDraft = {
   id: placement?.id ?? null,
   publicKey: placement?.publicKey ?? null,
-  name: placement?.name ?? "",
-  url: placement?.url ?? "",
-  kind: placement?.kind ?? "web",
   mode: placement?.mode ?? (preselected ? "selected" : "auto"),
   locale: placement?.locale ?? "",
   isActive: placement?.isActive ?? true,
@@ -69,7 +66,7 @@ const upcoming = launches
 const { teaserDays, liveHours, recapHours, brandName } = settings;
 ---
 
-<PanelLayout title={placement?.name ?? "Nueva card"} hideHeading>
+<PanelLayout title={placement ? "Editar card" : "Nueva card"} hideHeading>
   <PlacementEditor
     client:load
     {initial}

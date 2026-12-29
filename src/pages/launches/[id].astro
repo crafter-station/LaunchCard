@@ -5,8 +5,10 @@ import {
   type LaunchDraft,
   LaunchEditor,
 } from "@/components/editor/launch-editor";
-import { productHuntDay, toLimaInput } from "@/features/launches/launch-date";
+import { productHuntDay } from "@/features/launches/launch-date";
 import { getLaunch, listLaunches } from "@/features/launches/launches";
+import { cardForLaunch } from "@/features/placements/card-for-launch";
+import { listPlacements } from "@/features/placements/placements";
 import { getSettings } from "@/features/settings/settings";
 import PanelLayout from "@/layouts/panel-layout.astro";
 import { db } from "@/lib/db/client";
@@ -14,10 +16,11 @@ import { db } from "@/lib/db/client";
 const { id = "" } = Astro.params;
 const isNew = id === "new";
 const validId = !isNew && z.uuid().safeParse(id).success;
-const [launch, launches, settings] = await Promise.all([
+const [launch, launches, settings, cards] = await Promise.all([
   validId ? getLaunch(db, id) : null,
   listLaunches(db),
   getSettings(db),
+  listPlacements(db),
 ]);
 if (!isNew && !launch) return new Response("No encontrado", { status: 404 });
 
@@ -32,8 +35,6 @@ const initial: LaunchDraft = {
   logoUrl: launch?.logoUrl ?? "",
   coverUrl: launch?.coverUrl ?? "",
   launchDay: launch ? productHuntDay(launch.launchAt) : "",
-  eventAt: toLimaInput(launch?.eventAt ?? null),
-  eventUrl: launch?.eventUrl ?? "",
   websiteUrl: launch?.websiteUrl ?? "",
   productHuntUrl: launch?.productHuntUrl ?? "",
   teaserUrl: launch?.teaserUrl ?? "",
@@ -65,11 +66,12 @@ const others = launches
 const { teaserDays, liveHours, recapHours, brandName } = settings;
 ---
 
-<PanelLayout title={launch?.name ?? "Nuevo lanzamiento"} hideHeading>
+<PanelLayout title={launch?.name ?? "Nuevo producto"} hideHeading>
   <LaunchEditor
     client:load
     {initial}
     {others}
+    card={cardForLaunch(cards, launch?.id ?? null)}
     settings={{ teaserDays, liveHours, recapHours, brandName }}
     canTranslate={Boolean(GEMINI_API_KEY)}
   />

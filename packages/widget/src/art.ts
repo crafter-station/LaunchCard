@@ -9,6 +9,8 @@ export type Shape = [
 export const ART_WIDTH = 360;
 export const ART_HEIGHT = 180;
 
+export const MARBLE_IMAGE = "/art/marble.webp";
+
 /** Minimal themes let the artwork fill the card behind the text. */
 export const POSTER_THEMES: readonly CardTheme[] = [
   "crafter",
@@ -16,13 +18,16 @@ export const POSTER_THEMES: readonly CardTheme[] = [
   "halftone",
   "mono",
   "bitmap",
+  "marble",
+  "liftoff",
 ];
+
+export const SQUARE_THEMES: readonly CardTheme[] = ["crafter", "pixel"];
 
 const DEFAULT_ACCENTS: Partial<Record<CardTheme, string>> = {
   crafter: "#f4d56d",
-  aurora: "#8b5cf6",
-  glass: "#3b82f6",
-  blueprint: "#38bdf8",
+  marble: "#ffd60a",
+  liftoff: "#ff6a3d",
   holo: "#c084fc",
   pixel: "#facc15",
   andes: "#e0533d",
@@ -110,6 +115,7 @@ interface Scene {
   accent: string;
   random: () => number;
   phase: LaunchPhase | null;
+  image: string | undefined;
 }
 
 const fill = (color: string, extra: Shape[1] = {}): Shape => [
@@ -130,19 +136,6 @@ const gradient = (
     { offset: index / (stops.length - 1), "stop-color": color },
   ]),
 ];
-
-function stars(random: () => number, count: number, bottom = 120): Shape[] {
-  return Array.from({ length: count }, () => [
-    "circle",
-    {
-      cx: Math.round(random() * ART_WIDTH),
-      cy: Math.round(random() * bottom),
-      r: (0.5 + random() * 1.1).toFixed(1),
-      fill: "#fff",
-      opacity: (0.25 + random() * 0.7).toFixed(2),
-    },
-  ]);
-}
 
 function ink(
   d: string,
@@ -294,164 +287,96 @@ function bitmap({ accent, light, random }: Scene): Shape[] {
   ];
 }
 
-function aurora({ accent, random }: Scene): Shape[] {
-  const colors = [
-    rotateHue(accent, 70),
-    rotateHue(accent, 35),
-    accent,
-    rotateHue(accent, -45),
-  ];
+/** Greek marble head (Cleveland Museum of Art 1938.426, CC0) under a band of the accent color. */
+function marble({ accent, light, image }: Scene): Shape[] {
   return [
-    gradient("a", ["#050816", mix(accent, "#050816", 0.7)], { x2: 0, y2: 1 }),
-    ...colors.map((color, index) =>
-      gradient(`r${index}`, [`${color}00`, color, `${color}00`], {
-        x2: 0,
-        y2: 1,
-      }),
-    ),
-    fill("url(#a)"),
-    ...stars(random, 44, 150),
-    ...colors.map((_, index): Shape => {
-      const top = 6 + index * 22;
-      const [a = 0, b = 0, c = 0] = [0, 0, 0].map(() =>
-        Math.round(random() * 56 - 28),
-      );
-      return [
-        "path",
-        {
-          d: `M-10 ${top + 38 + a}C80 ${top - 26 + b} 130 ${top + 78 + c} 205 ${top + 14}S320 ${top - 8 + a} 372 ${top + 36 + b}V${top + 112}C300 ${top + 74} 240 ${top + 128} 160 ${top + 88}S50 ${top + 118} -10 ${top + 96}Z`,
-          fill: `url(#r${index})`,
-          opacity: 0.8,
-        },
-      ];
-    }),
+    ["rect", { width: 400, height: 400, fill: light ? "#f6f5f1" : "#070707" }],
+    ...(image
+      ? [["image", { href: image, x: 176, y: 12, width: 150 }] satisfies Shape]
+      : []),
     [
-      "path",
+      "rect",
       {
-        d: "M0 180V150L38 128 66 146 112 108 150 142 196 120 238 148 290 112 326 138 360 122V180Z",
-        fill: "#03050d",
+        y: 76,
+        width: 400,
+        height: 42,
+        fill: accent,
+        style: "mix-blend-mode:multiply",
       },
     ],
+    ink("M0 97H400", accent, 0.8, { opacity: 0.7 }),
   ];
 }
 
-function glass({ accent, random }: Scene): Shape[] {
-  const warm = rotateHue(accent, 55);
-  const cool = rotateHue(accent, -50);
-  const drift = random() * 24;
-  return [
-    gradient("a", [
-      mix(accent, "#ffffff", 0.25),
-      cool,
-      mix(cool, "#0b1020", 0.55),
-    ]),
-    ...[warm, accent, cool].map((color, index) =>
-      gradient(
-        `s${index}`,
-        ["#ffffff", color, mix(color, "#0b1020", 0.45)],
-        { cx: 0.32, cy: 0.26, r: 0.85 },
-        "radialGradient",
-      ),
-    ),
-    fill("url(#a)"),
-    ["circle", { cx: 262 + drift, cy: 42, r: 58, fill: "url(#s0)" }],
-    ["circle", { cx: 118 + drift, cy: 30, r: 30, fill: "url(#s2)" }],
-    ["circle", { cx: 186, cy: 128, r: 40, fill: "url(#s1)" }],
-    ...[
-      [150, 22, 148, 92, 10],
-      [30, 54, 124, 74, -8],
-    ].map(
-      ([x = 0, y = 0, width = 0, height = 0, turn = 0]): Shape => [
-        "g",
-        { transform: `rotate(${turn} ${x + width / 2} ${y + height / 2})` },
-        [
-          ["rect", { x, y, width, height, rx: 16, fill: "#fff", opacity: 0.2 }],
-          [
-            "rect",
-            {
-              x,
-              y,
-              width,
-              height,
-              rx: 16,
-              fill: "none",
-              stroke: "#fff",
-              "stroke-width": 1.4,
-              opacity: 0.75,
-            },
-          ],
-          [
-            "path",
-            {
-              d: `M${x + 16} ${y + 20}h${width * 0.4}M${x + 16} ${y + 34}h${width * 0.62}`,
-              stroke: "#fff",
-              "stroke-width": 5,
-              "stroke-linecap": "round",
-              opacity: 0.6,
-            },
-          ],
-        ],
-      ],
-    ),
+/**
+ * Rocket seen as a long exposure: grains of light trail behind each part, warm at the tips, pale in
+ * the core and split into red and blue at the edges.
+ */
+function liftoff({ accent, light, random }: Scene): Shape[] {
+  const colors = [
+    "#e0356b",
+    accent,
+    "#ffc46b",
+    "#fff7ea",
+    "#6cc8ff",
+    "#2f63e6",
   ];
-}
-
-function blueprint({ accent }: Scene): Shape[] {
-  const ink = mix(accent, "#ffffff", 0.62);
-  const line = (d: string, extra: Shape[1] = {}): Shape => [
-    "path",
-    { d, fill: "none", stroke: ink, "stroke-width": 1.4, ...extra },
+  const layers = colors.map(() => "");
+  // Side offset, start and end along the axis, half width, outward sweep, grains.
+  const parts = [
+    [0, 0, 190, 15, 0, 3000],
+    [-23, 74, 196, 9, 0, 1100],
+    [23, 74, 196, 9, 0, 1100],
+    [-30, 128, 206, 10, 30, 900],
+    [30, 128, 206, 10, 30, 900],
+    [-13, 180, 460, 15, 12, 1900],
+    [15, 180, 460, 17, 12, 1900],
   ];
-  const grid = (step: number) =>
-    Array.from(
-      { length: Math.ceil(ART_WIDTH / step) },
-      (_, i) =>
-        `M${i * step} 0V180${i * step < 180 ? `M0 ${i * step}H360` : ""}`,
-    ).join("");
-  return [
-    fill(mix(accent, "#04152f", 0.84)),
-    line(grid(12), { opacity: 0.1, "stroke-width": 0.6 }),
-    line(grid(60), { opacity: 0.24, "stroke-width": 0.8 }),
-    [
-      "g",
-      { transform: "translate(212 92) rotate(64)" },
-      [
-        line("M0-86C24-62 30-20 24 46H-24C-30-20-24-62 0-86Z", {
-          fill: mix(accent, "#04152f", 0.7),
-        }),
-        line("M-18-50H18M-27 0H27M-25 34H25M-14 46L-19 58H19L14 46"),
-        line("M-25 8L-48 44V62L-23 46M25 8L48 44V62L23 46"),
-        line("M0-98V82", { "stroke-dasharray": "9 4 2 4", opacity: 0.7 }),
-        [
-          "circle",
-          { cy: -26, r: 11, fill: "none", stroke: ink, "stroke-width": 1.4 },
-        ],
-        ["circle", { cy: -26, r: 6, fill: accent }],
-        line("M-10 62Q0 92 10 62", { stroke: accent, "stroke-width": 2 }),
-      ],
-    ],
-    line("M110 20H318M110 14V26M318 14V26M334 44V146M328 44H340M328 146H340", {
-      opacity: 0.75,
-    }),
-    ...[
-      [190, 14, "24.00 h"],
-      [18, 62, "FIG. 01"],
-      [18, 76, "LAUNCH VEHICLE"],
-    ].map(
-      ([x = 0, y = 0, label = ""]): Shape => [
-        "text",
-        {
-          x,
-          y,
-          fill: ink,
-          "font-size": 9,
-          "font-family": "ui-monospace,Menlo,Consolas,monospace",
-          "letter-spacing": 1,
-        },
-        String(label),
-      ],
-    ),
-  ];
+  for (const [
+    side = 0,
+    from = 0,
+    to = 0,
+    half = 0,
+    sweep = 0,
+    grains = 0,
+  ] of parts) {
+    const plume = to > 400;
+    for (let count = 0; count < grains; count += 1) {
+      const u = random() ** (plume ? 1.4 : 0.75);
+      const v = random() + random() - 1;
+      const width = half * (plume ? 0.7 + u : Math.min(1, u * 1.9) ** 0.75);
+      const across = side + Math.sign(side) * sweep * u + v * width;
+      const along =
+        from + (to - from) * u - Math.log(1 - random()) * (plume ? 4 : 6);
+      const edge = v + (random() - 0.5) * 0.35;
+      const warm = !plume && u + random() * 0.12 < 0.24;
+      const layer = warm
+        ? Math.floor(random() * 3)
+        : Math.abs(edge) < 0.2
+          ? 3
+          : edge < 0
+            ? edge < -0.5
+              ? 0
+              : 1 + Math.round(random())
+            : edge > 0.5
+              ? 5
+              : 4;
+      const x = 330 - along * 0.68 + across * 0.73;
+      const y = 44 + along * 0.73 + across * 0.68;
+      layers[layer] += `M${x.toFixed(1)} ${y.toFixed(1)}h1`;
+    }
+  }
+  return layers.map((d, index) => {
+    const color = colors[index] ?? accent;
+    return ink(
+      d,
+      light ? mix(color, "#17172b", index === 3 ? 0.8 : 0.22) : color,
+      1,
+      {
+        opacity: 0.85,
+      },
+    );
+  });
 }
 
 function holo({ accent, random }: Scene): Shape[] {
@@ -642,9 +567,8 @@ const SCENES: Record<CardTheme, (scene: Scene) => Shape[]> = {
   halftone,
   mono,
   bitmap,
-  aurora,
-  glass,
-  blueprint,
+  marble,
+  liftoff,
   holo,
   pixel,
   andes,
@@ -656,8 +580,10 @@ export function createArt(params: {
   seed: string;
   phase: LaunchPhase | null;
   light?: boolean;
+  /** Address of the sculpture photo, used by the marble theme. */
+  image?: string;
 }): Shape {
-  const { theme, seed, phase, light = false } = params;
+  const { theme, seed, phase, light = false, image } = params;
   const poster = POSTER_THEMES.includes(theme);
   return [
     "svg",
@@ -671,9 +597,24 @@ export function createArt(params: {
       random: createRandom(seed),
       phase,
       light,
+      image,
     }),
   ];
 }
+
+export const createProductHuntLogo = (color: string): Shape => [
+  "svg",
+  { xmlns: "http://www.w3.org/2000/svg", viewBox: "0 0 24 24" },
+  [
+    [
+      "path",
+      {
+        fill: color,
+        d: "M15.402 10.2c0 .992-.808 1.8-1.8 1.8H10.2V8.4h3.402c.992 0 1.8.808 1.8 1.8M24 12c0 6.629-5.371 12-12 12S0 18.629 0 12S5.371 0 12 0s12 5.371 12 12m-6.198-1.8c0-2.318-1.883-4.2-4.2-4.2H7.8v12h2.4v-3.6h3.402c2.317 0 4.2-1.882 4.2-4.2",
+      },
+    ],
+  ],
+];
 
 const SEAL_PATH = Array.from({ length: 48 }, (_, index) => {
   const angle = (index / 48) * Math.PI * 2;

@@ -2,9 +2,12 @@ import { afterAll, beforeEach, expect, test } from "bun:test";
 import { DEFAULT_CARD_STYLE, PLACEMENT_KEY_PATTERN } from "@launch-card/core";
 import * as schema from "@/lib/db/schema";
 import { createTestDatabase } from "@/lib/db/testing";
+import { cardForLaunch } from "./card-for-launch";
+import { cardName } from "./card-name";
 import {
   createPlacementKey,
   getPlacement,
+  listPlacements,
   placementInput,
   savePlacement,
 } from "./placements";
@@ -12,9 +15,6 @@ import {
 const { db, close } = await createTestDatabase();
 const form = {
   ...DEFAULT_CARD_STYLE,
-  name: "Petdex",
-  url: "https://example.com",
-  kind: "web",
   mode: "auto",
   locale: "",
   isActive: true,
@@ -61,12 +61,14 @@ test("stores chosen launches only in selected mode", async () => {
   });
   const id = await savePlacement(db, null, selected);
   expect((await getPlacement(db, id))?.launchIds).toHaveLength(1);
+  expect(await listPlacements(db)).toMatchObject([
+    { name: "A", launchIds: [launch?.id] },
+  ]);
   await savePlacement(db, id, placementInput.parse({ ...form, launchIds }));
   expect((await getPlacement(db, id))?.launchIds).toHaveLength(0);
 });
 
 test.each([
-  ["url", "javascript:alert(1)"],
   ["accentColor", "#fff;}"],
   ["theme", "unknown"],
   ["radius", 99],
@@ -74,4 +76,27 @@ test.each([
   expect(placementInput.safeParse({ ...form, [field]: value }).success).toBe(
     false,
   );
+});
+
+test("names cards after their products", () => {
+  expect(cardName("auto", ["A"])).toBe("Todos los productos");
+  expect(cardName("selected", ["A"])).toBe("A");
+  expect(cardName("selected", ["A", "B"])).toBe("A y B");
+  expect(cardName("selected", ["A", "B", "C"])).toBe("A y 2 más");
+});
+
+test("a product takes the design of its own card before the general one", () => {
+  const card = {
+    style: DEFAULT_CARD_STYLE,
+    showBrand: true,
+    isActive: true,
+    launchIds: [],
+  };
+  const cards = [
+    { ...card, id: "all", mode: "auto" as const },
+    { ...card, id: "own", mode: "selected" as const, launchIds: ["a"] },
+  ];
+  expect(cardForLaunch(cards, "a")?.id).toBe("own");
+  expect(cardForLaunch(cards, "b")?.id).toBe("all");
+  expect(cardForLaunch(cards.slice(1), "b")).toBeNull();
 });

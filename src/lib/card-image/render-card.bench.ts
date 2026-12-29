@@ -13,7 +13,7 @@ const PAYLOAD: PlacementPayload = {
   version: 1,
   key: "CardBench0000001",
   locale: "es",
-  style: { ...DEFAULT_CARD_STYLE, theme: "aurora" },
+  style: { ...DEFAULT_CARD_STYLE, theme: "marble" },
   rotation: { mode: "carousel", intervalMs: 8000 },
   brand: {
     name: "Crafter Station",

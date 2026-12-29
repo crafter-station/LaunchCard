@@ -3,6 +3,7 @@ import * as schema from "@/lib/db/schema";
 import { createTestDatabase } from "@/lib/db/testing";
 import { productHuntDay, productHuntLaunchAt } from "./launch-date";
 import {
+  deleteLaunch,
   getLaunch,
   launchInput,
   saveLaunch,
@@ -63,10 +64,10 @@ describe("launch input", () => {
     const parsed = launchInput.parse({
       ...form,
       teaserDays: "",
-      eventUrl: " ",
+      teaserUrl: " ",
     });
     expect(parsed.teaserDays).toBeNull();
-    expect(parsed.eventUrl).toBeNull();
+    expect(parsed.teaserUrl).toBeNull();
   });
 });
 
@@ -122,4 +123,12 @@ test("accepts only stored images and suggested backgrounds as cover", () => {
   expect(cover("/backgrounds/../secret.webp")).toBe(false);
   expect(cover("//evil.example/x.webp")).toBe(false);
   expect(cover("https://evil.example/x.webp")).toBe(false);
+});
+
+test("deletes a launch once, with its texts", async () => {
+  const id = await saveLaunch(db, null, launchInput.parse(form), actor);
+  await deleteLaunch(db, id);
+  expect(await getLaunch(db, id)).toBeNull();
+  expect(await db.$count(schema.launchTranslations)).toBe(0);
+  expect(deleteLaunch(db, id)).rejects.toThrow("ya no existe");
 });

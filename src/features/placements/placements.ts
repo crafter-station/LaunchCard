@@ -5,13 +5,15 @@ import {
   CARD_THEMES,
   COLOR_SCHEMES,
   CURSOR_EFFECTS,
+  DEFAULT_CARD_STYLE,
   LOCALES,
 } from "@launch-card/core";
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "@/lib/db/client";
-import { placementLaunches, placements } from "@/lib/db/schema";
-import { emptyToNull, httpsUrl } from "@/lib/validation";
+import { launches, placementLaunches, placements } from "@/lib/db/schema";
+import { emptyToNull } from "@/lib/validation";
+import { cardName } from "./card-name";
 
 const KEY_ALPHABET =
   "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
@@ -19,9 +21,6 @@ const KEY_LENGTH = 16;
 const UNBIASED_LIMIT = 256 - (256 % KEY_ALPHABET.length);
 
 export const placementInput = z.object({
-  name: z.string().trim().min(1, "Escribe el nombre").max(60),
-  url: emptyToNull(httpsUrl),
-  kind: z.enum(["web", "readme", "desktop"]),
   mode: z.enum(["auto", "selected"]),
   locale: emptyToNull(z.enum(LOCALES)),
   isActive: z.boolean(),
@@ -62,8 +61,31 @@ export function createPlacementKey() {
   return key;
 }
 
-export function listPlacements(db: Database) {
-  return db.query.placements.findMany({ orderBy: [asc(placements.name)] });
+export async function listPlacements(db: Database) {
+  const [cards, links] = await Promise.all([
+    db.query.placements.findMany({ orderBy: [asc(placements.name)] }),
+    db
+      .select({
+        placementId: placementLaunches.placementId,
+        launchId: launches.id,
+        product: launches.name,
+      })
+      .from(placementLaunches)
+      .innerJoin(launches, eq(launches.id, placementLaunches.launchId))
+      .orderBy(asc(launches.launchAt)),
+  ]);
+  return cards.map((card) => {
+    const chosen = links.filter(({ placementId }) => placementId === card.id);
+    return {
+      ...card,
+      style: { ...DEFAULT_CARD_STYLE, ...card.style },
+      name: cardName(
+        card.mode,
+        chosen.map(({ product }) => product),
+      ),
+      launchIds: chosen.map(({ launchId }) => launchId),
+    };
+  });
 }
 
 export async function getPlacement(db: Database, id: string) {
@@ -83,12 +105,20 @@ export async function savePlacement(
   id: string | null,
   input: PlacementInput,
 ) {
-  const { name, url, kind, mode, locale, isActive, showBrand, launchIds } =
-    input;
+  const { mode, locale, isActive, showBrand, launchIds } = input;
+  const products =
+    mode === "selected" && launchIds.length > 0
+      ? await db
+          .select({ name: launches.name })
+          .from(launches)
+          .where(inArray(launches.id, launchIds))
+          .orderBy(asc(launches.launchAt))
+      : [];
   const values = {
-    name,
-    url,
-    kind,
+    name: cardName(
+      mode,
+      products.map(({ name }) => name),
+    ),
     mode,
     locale,
     isActive,
