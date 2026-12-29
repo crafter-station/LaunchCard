@@ -1,0 +1,57 @@
+---
+import { actions } from "astro:actions";
+import CheckboxField from "@/components/checkbox-field.astro";
+import Field from "@/components/field.astro";
+import FormFeedback from "@/components/form-feedback.astro";
+import FormSection from "@/components/form-section.astro";
+import SelectField from "@/components/select-field.astro";
+import { buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { getSettings } from "@/features/settings/settings";
+import PanelLayout from "@/layouts/panel-layout.astro";
+import { db } from "@/lib/db/client";
+
+const settings = await getSettings(db);
+---
+
+<PanelLayout title="Ajustes" description="Se aplican a todos los sitios.">
+  <form
+    method="post"
+    action={actions.settings.update}
+    data-action="settings.update"
+    class="grid gap-6"
+  >
+    <FormSection title="Tiempos" description="Cada lanzamiento puede cambiar su anticipación y su recap.">
+      <Field label="Anticipación (días)" name="teaserDays">
+        <Input id="teaserDays" name="teaserDays" type="number" min={0} max={60} required defaultValue={settings.teaserDays} />
+      </Field>
+      <Field label="En vivo (horas)" name="liveHours">
+        <Input id="liveHours" name="liveHours" type="number" min={1} max={72} required defaultValue={settings.liveHours} />
+      </Field>
+      <Field label="Recap (horas)" name="recapHours">
+        <Input id="recapHours" name="recapHours" type="number" min={0} max={720} required defaultValue={settings.recapHours} />
+      </Field>
+    </FormSection>
+    <FormSection title="Varios lanzamientos el mismo día">
+      <SelectField label="Cómo se reparten" name="rotationMode" value={settings.rotationMode} options={{ carousel: "Carrusel", time_slots: "Turnos por hora", priority: "Solo el de mayor prioridad" }} />
+      <Field label="Segundos por producto" name="rotationSeconds" hint="Solo para el carrusel.">
+        <Input id="rotationSeconds" name="rotationSeconds" type="number" min={3} max={60} required defaultValue={settings.rotationSeconds} />
+      </Field>
+    </FormSection>
+    <FormSection title="Marca">
+      <Field label="Nombre" name="brandName">
+        <Input id="brandName" name="brandName" required maxLength={60} defaultValue={settings.brandName} />
+      </Field>
+      <Field label="Dirección" name="brandUrl">
+        <Input id="brandUrl" name="brandUrl" type="url" pattern="https://.*" required defaultValue={settings.brandUrl} />
+      </Field>
+    </FormSection>
+    <FormSection title="Pausa general" description="Oculta todas las cards en todos los sitios. Puede tardar unos minutos en verse.">
+      <CheckboxField label="Pausar todo" name="isPaused" checked={settings.isPaused} />
+    </FormSection>
+    <div class="flex items-center gap-4">
+      <button type="submit" class={buttonVariants()}>Guardar</button>
+      <FormFeedback />
+    </div>
+  </form>
+</PanelLayout>

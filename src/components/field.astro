@@ -1,0 +1,15 @@
+---
+interface Props {
+  label: string;
+  name: string;
+  hint?: string | undefined;
+}
+
+const { label, name, hint } = Astro.props;
+---
+
+<div class="grid content-start gap-2">
+  <label for={name} class="font-medium text-sm">{label}</label>
+  <slot />
+  {hint && <p class="text-muted-foreground text-xs">{hint}</p>}
+</div>

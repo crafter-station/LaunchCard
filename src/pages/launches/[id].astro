@@ -1,0 +1,127 @@
+---
+import { actions } from "astro:actions";
+import { z } from "zod";
+import Field from "@/components/field.astro";
+import FormFeedback from "@/components/form-feedback.astro";
+import FormSection from "@/components/form-section.astro";
+import { buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  formatLima,
+  productHuntDay,
+  toLimaInput,
+} from "@/features/launches/launch-date";
+import { getLaunch, missingForPublish } from "@/features/launches/launches";
+import PanelLayout from "@/layouts/panel-layout.astro";
+import { db } from "@/lib/db/client";
+
+const { id = "" } = Astro.params;
+const isNew = id === "new";
+const launch =
+  !isNew && z.uuid().safeParse(id).success ? await getLaunch(db, id) : null;
+if (!isNew && !launch) return new Response("No encontrado", { status: 404 });
+
+const missing = launch ? missingForPublish(launch) : [];
+const published = launch?.status === "published";
+---
+
+<PanelLayout
+  title={launch?.name ?? "Nuevo lanzamiento"}
+  description={launch
+    ? `Se publica en Product Hunt el ${formatLima(launch.launchAt)}, hora de Lima.`
+    : "Se guarda como borrador hasta que lo publiques."}
+>
+  {
+    launch && (
+      <form
+        slot="actions"
+        method="post"
+        action={actions.launches.setStatus}
+        data-action="launches.setStatus"
+        data-confirm={
+          published ? "Dejará de verse en todos los sitios. ¿Pausar?" : undefined
+        }
+        class="flex items-center gap-3"
+      >
+        <input type="hidden" name="id" value={launch.id}>
+        <button
+          type="submit"
+          name="status"
+          value={published ? "paused" : "published"}
+          disabled={!published && missing.length > 0}
+          class={buttonVariants({ variant: published ? "outline" : "default" })}
+        >
+          {published ? "Pausar" : "Publicar"}
+        </button>
+      </form>
+    )
+  }
+  {
+    missing.length > 0 && (
+      <p class="mb-6 rounded-lg border px-4 py-3 text-muted-foreground text-sm">
+        Para publicar falta: {missing.join(" · ")}
+      </p>
+    )
+  }
+  <form
+    method="post"
+    action={actions.launches.save}
+    data-action="launches.save"
+    data-next="/launches/:id"
+    class="grid gap-6"
+  >
+    {launch && <input type="hidden" name="id" value={launch.id}>}
+    <FormSection title="Producto">
+      <Field label="Nombre" name="name">
+        <Input id="name" name="name" required maxLength={60} defaultValue={launch?.name} />
+      </Field>
+      <Field label="Identificador" name="slug" hint="Se usa en los enlaces: minúsculas, números y guiones.">
+        <Input id="slug" name="slug" required maxLength={60} pattern="[a-z0-9]+(-[a-z0-9]+)*" defaultValue={launch?.slug} />
+      </Field>
+      <Field label="Tagline en español" name="taglineEs">
+        <Input id="taglineEs" name="taglineEs" maxLength={120} defaultValue={launch?.taglineEs ?? ""} />
+      </Field>
+      <Field label="Tagline en inglés" name="taglineEn">
+        <Input id="taglineEn" name="taglineEn" maxLength={120} defaultValue={launch?.taglineEn ?? ""} />
+      </Field>
+      <Field label="Color de acento" name="accentColor" hint="Opcional. Por ejemplo, #ffc107.">
+        <Input id="accentColor" name="accentColor" pattern="#[0-9a-fA-F]{6}" defaultValue={launch?.accentColor ?? ""} />
+      </Field>
+    </FormSection>
+    <FormSection title="Fechas">
+      <Field label="Día en Product Hunt" name="launchDay" hint="La hora se calcula sola: 12:01 a. m. del Pacífico (3:01 a. m. en Lima, o 2:01 a. m. con su horario de verano).">
+        <Input id="launchDay" name="launchDay" type="date" required defaultValue={launch ? productHuntDay(launch.launchAt) : ""} />
+      </Field>
+      <Field label="Reunión del equipo" name="eventAt" hint="Opcional, en hora de Lima.">
+        <Input id="eventAt" name="eventAt" type="datetime-local" defaultValue={toLimaInput(launch?.eventAt ?? null)} />
+      </Field>
+      <Field label="Días de anticipación" name="teaserDays" hint="Vacío: usa el valor de Ajustes.">
+        <Input id="teaserDays" name="teaserDays" type="number" min={0} max={60} defaultValue={launch?.teaserDays ?? ""} />
+      </Field>
+      <Field label="Horas de recap" name="recapHours" hint="Vacío: usa el valor de Ajustes.">
+        <Input id="recapHours" name="recapHours" type="number" min={0} max={720} defaultValue={launch?.recapHours ?? ""} />
+      </Field>
+      <Field label="Prioridad" name="priority" hint="De 0 a 100. Decide el orden si hay varios el mismo día.">
+        <Input id="priority" name="priority" type="number" min={0} max={100} required defaultValue={launch?.priority ?? 0} />
+      </Field>
+    </FormSection>
+    <FormSection title="Enlaces" description="Todos deben empezar con https://">
+      <Field label="Web del producto" name="websiteUrl">
+        <Input id="websiteUrl" name="websiteUrl" type="url" pattern="https://.*" defaultValue={launch?.websiteUrl ?? ""} />
+      </Field>
+      <Field label="Página de Product Hunt" name="productHuntUrl" hint="Se usa desde que sale el producto.">
+        <Input id="productHuntUrl" name="productHuntUrl" type="url" pattern="https://.*" defaultValue={launch?.productHuntUrl ?? ""} />
+      </Field>
+      <Field label="Página de aviso" name="teaserUrl" hint="Se usa antes del lanzamiento, por ejemplo “Notify me”.">
+        <Input id="teaserUrl" name="teaserUrl" type="url" pattern="https://.*" defaultValue={launch?.teaserUrl ?? ""} />
+      </Field>
+      <Field label="Enlace de la reunión" name="eventUrl" hint="Solo se ve en este panel.">
+        <Input id="eventUrl" name="eventUrl" type="url" pattern="https://.*" defaultValue={launch?.eventUrl ?? ""} />
+      </Field>
+    </FormSection>
+    <div class="flex items-center gap-4">
+      <button type="submit" class={buttonVariants()}>Guardar</button>
+      <FormFeedback />
+    </div>
+  </form>
+</PanelLayout>

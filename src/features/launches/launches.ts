@@ -1,0 +1,172 @@
+import { and, asc, eq } from "drizzle-orm";
+import { z } from "zod";
+import type { Database } from "@/lib/db/client";
+import { launches, launchTranslations } from "@/lib/db/schema";
+import { emptyToNull, httpsUrl, optionalInteger } from "@/lib/validation";
+import { fromLimaInput, productHuntLaunchAt } from "./launch-date";
+
+const tagline = emptyToNull(z.string().trim().max(120));
+const productHuntUrl = httpsUrl.refine((value) => {
+  const host = URL.parse(value)?.hostname;
+  return host === "producthunt.com" || host === "www.producthunt.com";
+}, "Debe ser una dirección de producthunt.com");
+
+export const launchInput = z.object({
+  name: z.string().trim().min(1, "Escribe el nombre").max(60),
+  slug: z
+    .string()
+    .trim()
+    .max(60)
+    .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Usa minúsculas, números y guiones"),
+  launchDay: z.iso.date("Elige una fecha").transform(productHuntLaunchAt),
+  eventAt: emptyToNull(
+    z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Fecha no válida")
+      .transform(fromLimaInput)
+      .refine((date) => !Number.isNaN(date.getTime()), "Fecha no válida"),
+  ),
+  eventUrl: emptyToNull(httpsUrl),
+  websiteUrl: emptyToNull(httpsUrl),
+  teaserUrl: emptyToNull(httpsUrl),
+  productHuntUrl: emptyToNull(productHuntUrl),
+  accentColor: emptyToNull(
+    z
+      .string()
+      .trim()
+      .toLowerCase()
+      .regex(/^#[0-9a-f]{6}$/, "Usa un color como #ffc107"),
+  ),
+  teaserDays: optionalInteger(0, 60),
+  recapHours: optionalInteger(0, 720),
+  priority: z.coerce.number().int().min(0).max(100).default(0),
+  taglineEs: tagline,
+  taglineEn: tagline,
+});
+
+export type LaunchInput = z.output<typeof launchInput>;
+export type LaunchStatus = (typeof launches.$inferSelect)["status"];
+
+export class LaunchError extends Error {}
+
+export function listLaunches(db: Database) {
+  return db.query.launches.findMany({
+    orderBy: [asc(launches.launchAt), asc(launches.slug)],
+  });
+}
+
+export async function getLaunch(db: Database, id: string) {
+  const [launch, translations] = await Promise.all([
+    db.query.launches.findFirst({ where: eq(launches.id, id) }),
+    db
+      .select()
+      .from(launchTranslations)
+      .where(eq(launchTranslations.launchId, id)),
+  ]);
+  if (!launch) return null;
+  const taglineFor = (locale: "es" | "en") =>
+    translations.find((row) => row.locale === locale)?.tagline ?? null;
+  return {
+    ...launch,
+    taglineEs: taglineFor("es"),
+    taglineEn: taglineFor("en"),
+  };
+}
+
+export function missingForPublish(launch: {
+  taglineEs: string | null;
+  taglineEn: string | null;
+  websiteUrl: string | null;
+  teaserUrl: string | null;
+  productHuntUrl: string | null;
+}) {
+  const missing: string[] = [];
+  if (!launch.taglineEs) missing.push("Tagline en español");
+  if (!launch.taglineEn) missing.push("Tagline en inglés");
+  if (!launch.websiteUrl && !(launch.teaserUrl && launch.productHuntUrl)) {
+    missing.push("Web del producto, o los enlaces de teaser y Product Hunt");
+  }
+  return missing;
+}
+
+export async function saveLaunch(
+  db: Database,
+  id: string | null,
+  { taglineEs, taglineEn, launchDay, ...input }: LaunchInput,
+  actor: string,
+) {
+  const sameSlug = await db.query.launches.findFirst({
+    columns: { id: true },
+    where: eq(launches.slug, input.slug),
+  });
+  if (sameSlug && sameSlug.id !== id) {
+    throw new LaunchError("Ya existe un lanzamiento con ese identificador.");
+  }
+
+  const values = { ...input, launchAt: launchDay };
+  let launchId = id;
+  if (launchId) {
+    const current = await db.query.launches.findFirst({
+      columns: { status: true },
+      where: eq(launches.id, launchId),
+    });
+    if (!current) throw new LaunchError("El lanzamiento ya no existe.");
+    if (
+      current.status === "published" &&
+      missingForPublish({ ...input, taglineEs, taglineEn }).length > 0
+    ) {
+      throw new LaunchError(
+        "Está publicado: pásalo a pausa antes de quitar datos obligatorios.",
+      );
+    }
+    await db.update(launches).set(values).where(eq(launches.id, launchId));
+  } else {
+    const [created] = await db
+      .insert(launches)
+      .values({ ...values, createdBy: actor })
+      .returning({ id: launches.id });
+    if (!created) throw new Error("Launch insert returned no row");
+    launchId = created.id;
+  }
+
+  for (const [locale, text] of [
+    ["es", taglineEs],
+    ["en", taglineEn],
+  ] as const) {
+    if (text) {
+      await db
+        .insert(launchTranslations)
+        .values({ launchId, locale, tagline: text })
+        .onConflictDoUpdate({
+          target: [launchTranslations.launchId, launchTranslations.locale],
+          set: { tagline: text },
+        });
+    } else {
+      await db
+        .delete(launchTranslations)
+        .where(
+          and(
+            eq(launchTranslations.launchId, launchId),
+            eq(launchTranslations.locale, locale),
+          ),
+        );
+    }
+  }
+  return launchId;
+}
+
+export async function setLaunchStatus(
+  db: Database,
+  id: string,
+  status: LaunchStatus,
+) {
+  const launch = await getLaunch(db, id);
+  if (!launch) throw new LaunchError("El lanzamiento ya no existe.");
+  if (status === "published") {
+    const missing = missingForPublish(launch);
+    if (missing.length > 0) {
+      throw new LaunchError(`Falta completar: ${missing.join(", ")}.`);
+    }
+  }
+  await db.update(launches).set({ status }).where(eq(launches.id, id));
+}

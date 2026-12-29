@@ -1,0 +1,68 @@
+---
+import { buttonVariants } from "@/components/ui/button";
+import { formatLima } from "@/features/launches/launch-date";
+import { describeLaunch } from "@/features/launches/launch-status";
+import { listLaunches } from "@/features/launches/launches";
+import { getSettings } from "@/features/settings/settings";
+import PanelLayout from "@/layouts/panel-layout.astro";
+import { db } from "@/lib/db/client";
+
+const now = Date.now();
+const [launches, settings] = await Promise.all([
+  listLaunches(db),
+  getSettings(db),
+]);
+const months = Map.groupBy(launches, ({ launchAt }) =>
+  launchAt.toLocaleDateString("es-PE", {
+    timeZone: "America/Lima",
+    month: "long",
+    year: "numeric",
+  }),
+);
+---
+
+<PanelLayout
+  title="Lanzamientos"
+  description="Las fechas se muestran en hora de Lima. Solo los publicados aparecen en las cards."
+>
+  <a slot="actions" href="/launches/new" class={buttonVariants()}>
+    Nuevo lanzamiento
+  </a>
+  {
+    launches.length === 0 && (
+      <p class="rounded-lg border border-dashed p-8 text-center text-muted-foreground text-sm">
+        Aún no hay lanzamientos. Crea el primero.
+      </p>
+    )
+  }
+  {
+    [...months].map(([month, items]) => (
+      <section class="mb-8">
+        <h2 class="mb-3 font-medium text-muted-foreground text-sm first-letter:uppercase">
+          {month}
+        </h2>
+        <ul class="divide-y rounded-lg border bg-card">
+          {items.map((launch) => (
+            <li>
+              <a
+                href={`/launches/${launch.id}`}
+                class="flex flex-wrap items-center gap-x-6 gap-y-1 px-5 py-4 text-sm hover:bg-accent"
+              >
+                <span class="min-w-40 font-medium">{launch.name}</span>
+                <time
+                  class="text-muted-foreground"
+                  datetime={launch.launchAt.toISOString()}
+                >
+                  {formatLima(launch.launchAt)}
+                </time>
+                <span class="ml-auto">
+                  {describeLaunch(launch, settings, now)}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+</PanelLayout>

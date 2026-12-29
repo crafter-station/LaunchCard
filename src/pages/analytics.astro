@@ -1,0 +1,53 @@
+---
+import { listTotals } from "@/features/analytics/totals";
+import PanelLayout from "@/layouts/panel-layout.astro";
+import { db } from "@/lib/db/client";
+
+const rows = await listTotals(db, new Date(Date.now() - 30 * 86_400_000));
+const number = new Intl.NumberFormat("es-PE");
+const percent = new Intl.NumberFormat("es-PE", {
+  style: "percent",
+  maximumFractionDigits: 1,
+});
+---
+
+<PanelLayout
+  title="Métricas"
+  description="Últimos 30 días. Las vistas se estiman con una muestra del 10 %; los clics se cuentan todos. No se guardan datos de los visitantes."
+>
+  {
+    rows.length === 0 ? (
+      <p class="rounded-lg border border-dashed p-8 text-center text-muted-foreground text-sm">
+        Todavía no hay datos. Aparecerán cuando un sitio muestre su primera
+        card.
+      </p>
+    ) : (
+      <div class="overflow-x-auto rounded-lg border bg-card">
+        <table class="w-full text-sm">
+          <thead class="border-b text-left text-muted-foreground">
+            <tr>
+              <th class="px-5 py-3 font-medium">Lanzamiento</th>
+              <th class="px-5 py-3 font-medium">Sitio</th>
+              <th class="px-5 py-3 text-right font-medium">Vistas estimadas</th>
+              <th class="px-5 py-3 text-right font-medium">Clics</th>
+              <th class="px-5 py-3 text-right font-medium">Clics por vista</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y tabular-nums">
+            {rows.map(({ launch, placement, impressions, clicks }) => (
+              <tr>
+                <td class="px-5 py-3 font-medium">{launch}</td>
+                <td class="px-5 py-3">{placement}</td>
+                <td class="px-5 py-3 text-right">{number.format(impressions)}</td>
+                <td class="px-5 py-3 text-right">{number.format(clicks)}</td>
+                <td class="px-5 py-3 text-right">
+                  {impressions > 0 ? percent.format(clicks / impressions) : "—"}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )
+  }
+</PanelLayout>

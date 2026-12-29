@@ -1,0 +1,18 @@
+---
+interface Props {
+  title: string;
+  description?: string | undefined;
+}
+
+const { title, description } = Astro.props;
+---
+
+<section class="rounded-lg border bg-card p-6">
+  <h2 class="font-semibold text-base">{title}</h2>
+  {
+    description && (
+      <p class="mt-1 text-muted-foreground text-sm">{description}</p>
+    )
+  }
+  <div class="mt-5 grid gap-5 sm:grid-cols-2"><slot /></div>
+</section>

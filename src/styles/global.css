@@ -1,11 +1,9 @@
-@import "tailwindcss";
+@import "tailwindcss" source("..");
 @import "tw-animate-css";
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
 
-@plugin "@iconify/tailwind4" {
-  prefixes: lucide, simple-icons;
-}
+@plugin "@iconify/tailwind4";
 
 :root {
   color-scheme: dark;

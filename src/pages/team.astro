@@ -1,0 +1,65 @@
+---
+import { actions } from "astro:actions";
+import Field from "@/components/field.astro";
+import FormFeedback from "@/components/form-feedback.astro";
+import { buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { listMembers } from "@/features/team/members";
+import PanelLayout from "@/layouts/panel-layout.astro";
+import { normalizeEmail } from "@/lib/auth/core-team";
+import { db } from "@/lib/db/client";
+
+const members = await listMembers(db);
+const own = normalizeEmail(Astro.locals.member.email);
+---
+
+<PanelLayout
+  title="Core team"
+  description="Solo estos correos pueden entrar, con Google o GitHub. Todos tienen los mismos permisos."
+>
+  <form
+    method="post"
+    action={actions.team.add}
+    data-action="team.add"
+    class="mb-6 flex flex-wrap items-end gap-3"
+  >
+    <div class="w-full max-w-sm">
+      <Field label="Agregar por correo" name="email">
+        <Input id="email" name="email" type="email" required maxLength={254} />
+      </Field>
+    </div>
+    <button type="submit" class={buttonVariants()}>Agregar</button>
+  </form>
+  <ul class="divide-y rounded-lg border bg-card">
+    {
+      members.map(({ email, name }) => (
+        <li class="flex flex-wrap items-center gap-x-6 gap-y-1 px-5 py-3 text-sm">
+          <span class="font-medium">{email}</span>
+          <span class="text-muted-foreground">
+            {name ?? "Aún no ha entrado"}
+          </span>
+          {email === own ? (
+            <span class="ml-auto py-1.5 text-muted-foreground">Tú</span>
+          ) : (
+            <form
+              method="post"
+              action={actions.team.remove}
+              data-action="team.remove"
+              data-confirm={`${email} perderá el acceso de inmediato. ¿Quitar?`}
+              class="ml-auto"
+            >
+              <input type="hidden" name="email" value={email}>
+              <button
+                type="submit"
+                class={buttonVariants({ variant: "outline", size: "sm" })}
+              >
+                Quitar
+              </button>
+            </form>
+          )}
+        </li>
+      ))
+    }
+  </ul>
+  <div class="mt-4"><FormFeedback /></div>
+</PanelLayout>

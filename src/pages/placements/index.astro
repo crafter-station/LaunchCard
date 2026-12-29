@@ -1,0 +1,47 @@
+---
+import { buttonVariants } from "@/components/ui/button";
+import { listPlacements } from "@/features/placements/placements";
+import PanelLayout from "@/layouts/panel-layout.astro";
+import { db } from "@/lib/db/client";
+
+const placements = await listPlacements(db);
+const kinds = { web: "Web", readme: "README", desktop: "Escritorio" };
+---
+
+<PanelLayout
+  title="Sitios"
+  description="Cada web o app que muestra la card. El maintainer pega el código una vez y desde aquí cambias lo que se ve."
+>
+  <a slot="actions" href="/placements/new" class={buttonVariants()}>
+    Nuevo sitio
+  </a>
+  {
+    placements.length === 0 ? (
+      <p class="rounded-lg border border-dashed p-8 text-center text-muted-foreground text-sm">
+        Aún no hay sitios. Crea el de Petdex para obtener su código.
+      </p>
+    ) : (
+      <ul class="divide-y rounded-lg border bg-card">
+        {placements.map((placement) => (
+          <li>
+            <a
+              href={`/placements/${placement.id}`}
+              class="flex flex-wrap items-center gap-x-6 gap-y-1 px-5 py-4 text-sm hover:bg-accent"
+            >
+              <span class="min-w-40 font-medium">{placement.name}</span>
+              <span class="text-muted-foreground">
+                {kinds[placement.kind]} ·{" "}
+                {placement.mode === "auto"
+                  ? "Todos los lanzamientos"
+                  : "Lanzamientos elegidos"}
+              </span>
+              <span class="ml-auto">
+                {placement.isActive ? "Activo" : "En pausa"}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+</PanelLayout>

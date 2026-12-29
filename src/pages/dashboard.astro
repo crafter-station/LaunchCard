@@ -1,0 +1,92 @@
+---
+import { listTotals } from "@/features/analytics/totals";
+import { formatLima } from "@/features/launches/launch-date";
+import { describeLaunch } from "@/features/launches/launch-status";
+import { listLaunches } from "@/features/launches/launches";
+import { listPlacements } from "@/features/placements/placements";
+import { getSettings } from "@/features/settings/settings";
+import PanelLayout from "@/layouts/panel-layout.astro";
+import { db } from "@/lib/db/client";
+
+const now = Date.now();
+const [settings, launches, placements, totals] = await Promise.all([
+  getSettings(db),
+  listLaunches(db),
+  listPlacements(db),
+  listTotals(db, new Date(now - 30 * 86_400_000)),
+]);
+const upcoming = launches.filter(({ launchAt }) => launchAt.getTime() > now);
+const drafts = upcoming.filter(({ status }) => status === "draft");
+const stats = [
+  { label: "Próximos lanzamientos", value: upcoming.length },
+  { label: "Sin publicar", value: drafts.length },
+  {
+    label: "Sitios activos",
+    value: placements.filter(({ isActive }) => isActive).length,
+  },
+  {
+    label: "Clics en 30 días",
+    value: totals.reduce((count, { clicks }) => count + clicks, 0),
+  },
+];
+---
+
+<PanelLayout title="Resumen">
+  {
+    settings.isPaused && (
+      <p
+        role="alert"
+        class="mb-6 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm"
+      >
+        Todas las cards están en pausa.{" "}
+        <a href="/settings" class="underline underline-offset-4">
+          Abrir ajustes
+        </a>
+      </p>
+    )
+  }
+  <dl
+    class="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border lg:grid-cols-4"
+  >
+    {
+      stats.map(({ label, value }) => (
+        <div class="flex flex-col-reverse justify-end gap-1 bg-card p-5">
+          <dt class="text-muted-foreground text-sm">{label}</dt>
+          <dd class="font-semibold text-3xl tabular-nums tracking-tight">
+            {value.toLocaleString("es-PE")}
+          </dd>
+        </div>
+      ))
+    }
+  </dl>
+  <h2 class="mt-10 mb-4 font-semibold text-base">Próximos lanzamientos</h2>
+  {
+    upcoming.length === 0 ? (
+      <p class="rounded-lg border border-dashed p-8 text-center text-muted-foreground text-sm">
+        No hay lanzamientos programados.
+      </p>
+    ) : (
+      <ol class="divide-y rounded-lg border bg-card">
+        {upcoming.slice(0, 8).map((launch) => (
+          <li>
+            <a
+              href={`/launches/${launch.id}`}
+              class="flex flex-wrap items-center gap-x-6 gap-y-1 px-5 py-3.5 text-sm hover:bg-accent"
+            >
+              <span class="min-w-40 font-medium">{launch.name}</span>
+              <time
+                class="text-muted-foreground"
+                datetime={launch.launchAt.toISOString()}
+              >
+                {formatLima(launch.launchAt)}
+              </time>
+              <span class="ml-auto text-muted-foreground">
+                {describeLaunch(launch, settings, now)}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    )
+  }
+</PanelLayout>

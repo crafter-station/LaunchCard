@@ -1,0 +1,120 @@
+---
+import { actions } from "astro:actions";
+import { DEFAULT_CARD_STYLE } from "@launch-card/core";
+import { z } from "zod";
+import CheckboxField from "@/components/checkbox-field.astro";
+import CodeSnippet from "@/components/code-snippet.astro";
+import Field from "@/components/field.astro";
+import FormFeedback from "@/components/form-feedback.astro";
+import FormSection from "@/components/form-section.astro";
+import SelectField from "@/components/select-field.astro";
+import { buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { listLaunches } from "@/features/launches/launches";
+import { readmeCode, widgetCode } from "@/features/placements/embed-code";
+import { getPlacement } from "@/features/placements/placements";
+import PanelLayout from "@/layouts/panel-layout.astro";
+import { db } from "@/lib/db/client";
+
+const { id = "" } = Astro.params;
+const isNew = id === "new";
+const validId = !isNew && z.uuid().safeParse(id).success;
+const [placement, launches] = await Promise.all([
+  validId ? getPlacement(db, id) : null,
+  listLaunches(db),
+]);
+if (!isNew && !placement) return new Response("No encontrado", { status: 404 });
+
+const style = placement?.style ?? DEFAULT_CARD_STYLE;
+const origin = Astro.site?.origin ?? Astro.url.origin;
+---
+
+<PanelLayout
+  title={placement?.name ?? "Nuevo sitio"}
+  description={placement
+    ? undefined
+    : "Al guardarlo obtendrás el código para el maintainer."}
+>
+  {
+    placement && (
+      <div class="mb-6">
+        <FormSection
+          title="Código para el maintainer"
+          description="Se pega una sola vez y no cambia, aunque edites este sitio."
+        >
+          {placement.kind === "readme" ? (
+            <CodeSnippet
+              label="README o Markdown"
+              code={readmeCode(origin, placement.publicKey)}
+            />
+          ) : (
+            <CodeSnippet
+              label="Web o app de escritorio"
+              code={widgetCode(origin, placement.publicKey)}
+            />
+          )}
+        </FormSection>
+      </div>
+    )
+  }
+  <form
+    method="post"
+    action={actions.placements.save}
+    data-action="placements.save"
+    data-next="/placements/:id"
+    class="grid gap-6"
+  >
+    {placement && <input type="hidden" name="id" value={placement.id}>}
+    <FormSection title="Sitio">
+      <Field label="Nombre" name="name">
+        <Input id="name" name="name" required maxLength={60} defaultValue={placement?.name} />
+      </Field>
+      <Field label="Dirección" name="url" hint="Opcional, para reconocerlo.">
+        <Input id="url" name="url" type="url" pattern="https://.*" defaultValue={placement?.url ?? ""} />
+      </Field>
+      <SelectField label="Tipo" name="kind" value={placement?.kind ?? "web"} options={{ web: "Web", desktop: "App de escritorio", readme: "README" }} />
+      <SelectField label="Idioma de la card" name="locale" value={placement?.locale ?? ""} options={{ "": "El del visitante", es: "Español", en: "Inglés" }} />
+      <CheckboxField label="Mostrar la card en este sitio" name="isActive" checked={placement?.isActive ?? true} />
+      <CheckboxField label="Mostrar la marca Crafter Station" name="showBrand" checked={placement?.showBrand ?? true} />
+    </FormSection>
+    <FormSection title="Qué lanzamientos muestra">
+      <SelectField label="Modo" name="mode" value={placement?.mode ?? "auto"} options={{ auto: "Todos, automáticamente", selected: "Solo los elegidos" }} />
+      <fieldset class="grid content-start gap-2">
+        <legend class="mb-2 font-medium text-sm">
+          Elegidos (solo en ese modo)
+        </legend>
+        {
+          launches.map((launch) => (
+            <CheckboxField
+              label={launch.name}
+              name="launchIds"
+              value={launch.id}
+              checked={placement?.launchIds.includes(launch.id) ?? false}
+            />
+          ))
+        }
+      </fieldset>
+    </FormSection>
+    <FormSection title="Diseño">
+      <SelectField label="Formato" name="format" value={style.format} options={{ vertical: "Vertical", horizontal: "Horizontal", bar: "Barra", floating: "Flotante", agenda: "Agenda" }} />
+      <SelectField label="Tema" name="theme" value={style.theme} options={{ mono: "Mono", aurora: "Aurora", glass: "Glass", blueprint: "Blueprint", holo: "Holo", pixel: "Pixel", andes: "Andes" }} />
+      <SelectField label="Modo de color" name="colorScheme" value={style.colorScheme} options={{ dark: "Oscuro", light: "Claro", auto: "El del visitante" }} />
+      <SelectField label="Fondo" name="backdrop" value={style.backdrop} options={{ none: "Liso", grid: "Cuadrícula", dots: "Puntos", noise: "Grano" }} />
+      <SelectField label="Borde" name="borderEffect" value={style.borderEffect} options={{ hairline: "Línea fina", beam: "Haz de luz", gradient: "Degradado" }} />
+      <SelectField label="Efecto del cursor" name="cursorEffect" value={style.cursorEffect} options={{ none: "Ninguno", spotlight: "Foco de luz", tilt: "Inclinación" }} />
+      <Field label="Color de acento" name="accentColor" hint="Vacío: usa el de cada producto.">
+        <Input id="accentColor" name="accentColor" pattern="#[0-9a-fA-F]{6}" defaultValue={style.accentColor ?? ""} />
+      </Field>
+      <Field label="Redondeo de las esquinas" name="radius" hint="De 0 a 32 px.">
+        <Input id="radius" name="radius" type="number" min={0} max={32} required defaultValue={style.radius} />
+      </Field>
+      <CheckboxField label="Mostrar portada" name="showCover" checked={style.showCover} />
+      <CheckboxField label="Mostrar cuenta regresiva" name="showCountdown" checked={style.showCountdown} />
+      <CheckboxField label="Anunciar el siguiente lanzamiento" name="showNext" checked={style.showNext} />
+    </FormSection>
+    <div class="flex items-center gap-4">
+      <button type="submit" class={buttonVariants()}>Guardar</button>
+      <FormFeedback />
+    </div>
+  </form>
+</PanelLayout>

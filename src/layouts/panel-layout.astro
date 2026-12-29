@@ -1,0 +1,76 @@
+---
+import BaseLayout from "./base-layout.astro";
+
+interface Props {
+  title: string;
+  description?: string | undefined;
+}
+
+const { title, description } = Astro.props;
+const { pathname } = Astro.url;
+const links = [
+  { href: "/dashboard", label: "Resumen" },
+  { href: "/launches", label: "Lanzamientos" },
+  { href: "/placements", label: "Sitios" },
+  { href: "/analytics", label: "Métricas" },
+  { href: "/team", label: "Core team" },
+  { href: "/settings", label: "Ajustes" },
+];
+---
+
+<BaseLayout {title}>
+  <header class="sticky top-0 z-10 border-b bg-background">
+    <div class="mx-auto flex h-14 max-w-6xl items-center gap-3 px-6">
+      <a href="/dashboard" class="flex items-center gap-3 font-semibold text-sm">
+        <img src="/brand/icon-dark.svg" alt="" width="22" height="22">
+        Launch Card
+      </a>
+      <span class="ml-auto truncate text-muted-foreground text-sm">
+        {Astro.locals.member.email}
+      </span>
+      <form method="post" action="/logout">
+        <button
+          type="submit"
+          class="cursor-pointer rounded-md px-2 py-1 text-muted-foreground text-sm hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          Salir
+        </button>
+      </form>
+    </div>
+    <nav
+      aria-label="Principal"
+      class="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4"
+    >
+      {
+        links.map(({ href, label }) => (
+          <a
+            {href}
+            aria-current={pathname.startsWith(href) ? "page" : undefined}
+            class="border-transparent border-b-2 px-3 py-2.5 text-muted-foreground text-sm transition-colors hover:text-foreground aria-[current]:border-foreground aria-[current]:text-foreground"
+          >
+            {label}
+          </a>
+        ))
+      }
+    </nav>
+  </header>
+  <main class="mx-auto max-w-6xl px-6 py-10">
+    <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h1 class="font-semibold text-2xl tracking-tight">{title}</h1>
+        {
+          description && (
+            <p class="mt-1.5 max-w-2xl text-muted-foreground text-sm">
+              {description}
+            </p>
+          )
+        }
+      </div>
+      <slot name="actions" />
+    </div>
+    <slot />
+  </main>
+</BaseLayout>
+<script>
+  import "@/scripts/panel";
+</script>

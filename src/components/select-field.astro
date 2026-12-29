@@ -1,0 +1,29 @@
+---
+import Field from "./field.astro";
+
+interface Props {
+  label: string;
+  name: string;
+  value: string;
+  options: Record<string, string>;
+  hint?: string | undefined;
+}
+
+const { label, name, value, options, hint } = Astro.props;
+---
+
+<Field {label} {name} {hint}>
+  <select
+    id={name}
+    {name}
+    class="h-9 w-full rounded-md border border-input bg-card px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+  >
+    {
+      Object.entries(options).map(([option, text]) => (
+        <option value={option} selected={option === value}>
+          {text}
+        </option>
+      ))
+    }
+  </select>
+</Field>
