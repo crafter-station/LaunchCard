@@ -1,7 +1,22 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
   "files": {
-    "includes": ["**", "!dist", "!.astro", "!.vercel", "!drizzle", "!public"]
+    "includes": [
+      "**",
+      "!dist",
+      "!.astro",
+      "!.vercel",
+      "!drizzle",
+      "!public",
+      "!.github/modernize",
+      "!comunication.md",
+      "!setup.md",
+      "!docs",
+      "!tests/fixtures/aggressive-css.html",
+      "!.agents",
+      "!.claude",
+      "!skills-lock.json"
+    ]
   },
   "formatter": { "indentStyle": "space", "indentWidth": 2 },
   "css": { "parser": { "tailwindDirectives": true } },

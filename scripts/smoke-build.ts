@@ -9,7 +9,16 @@ if (!config.runtime.startsWith("bun")) {
   throw new Error(`Expected a Bun runtime, received ${config.runtime}`);
 }
 
-process.env.DATABASE_URL ??= "postgresql://user:password@localhost.invalid/db";
+// Fixed values keep real credentials from a local .env out of this check.
+Object.assign(process.env, {
+  DATABASE_URL: "postgresql://user:password@localhost.invalid/db",
+  BETTER_AUTH_SECRET: "smoke-test-only-0123456789-abcdefghij",
+  BETTER_AUTH_URL: "http://localhost",
+  GOOGLE_CLIENT_ID: "smoke",
+  GOOGLE_CLIENT_SECRET: "smoke",
+  GITHUB_CLIENT_ID: "smoke",
+  GITHUB_CLIENT_SECRET: "smoke",
+});
 
 // Running outside the repository exposes modules missing from the bundle.
 const directory = await mkdtemp(join(tmpdir(), "launch-card-smoke-"));
@@ -21,25 +30,32 @@ try {
     pathToFileURL(join(directory, config.handler)).href
   );
 
-  const request = (path: string): Promise<Response> =>
-    entry.default.fetch(new Request(`http://localhost${path}`));
-
   const checks = [
-    { path: "/", type: "text/html" },
-    { path: "/probe/cache", type: "application/json" },
-    { path: "/probe/card.png", type: "image/png" },
+    { path: "/login", status: 200, type: "text/html" },
+    { path: "/", status: 302, location: "/login" },
+    { path: "/team", status: 302, location: "/login" },
+    { path: "/_actions/any", method: "POST", status: 401 },
+    { path: "/api/auth/ok", status: 200, type: "application/json" },
+    { path: "/api/v1/placements/invalid", status: 404 },
+    { path: "/card/invalid.png", status: 404 },
+    { path: "/go/invalid", status: 404 },
+    { path: "/probe/card.png", status: 200, type: "image/png" },
   ];
 
-  for (const { path, type } of checks) {
-    const response = await request(path);
-    const body = await response.arrayBuffer();
+  for (const { path, method = "GET", status, type, location } of checks) {
+    const response: Response = await entry.default.fetch(
+      new Request(`http://localhost${path}`, {
+        method,
+        headers: { origin: "http://localhost" },
+      }),
+    );
     const contentType = response.headers.get("content-type") ?? "";
     const passed =
-      response.status === 200 &&
-      contentType.startsWith(type) &&
-      body.byteLength > 0;
+      response.status === status &&
+      (!type || contentType.startsWith(type)) &&
+      (!location || response.headers.get("location") === location);
     console.log(
-      `${passed ? "ok  " : "FAIL"} ${path} ${response.status} ${contentType} ${body.byteLength} B`,
+      `${passed ? "ok  " : "FAIL"} ${method} ${path} ${response.status} ${contentType}`,
     );
     if (!passed) failures.push(path);
   }

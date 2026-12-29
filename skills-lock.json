@@ -1,0 +1,103 @@
+{
+  "skills": {
+    "better-auth-best-practices": {
+      "commit": "20c9e88a5c007461a703f1c213572b073196113e",
+      "computedHash": "2773c3687f2cf96d659049ebf2d8c86058a33541b09360712df0dc6b1404c403",
+      "skillPath": "better-auth/best-practices/SKILL.md",
+      "source": "better-auth/skills",
+      "sourceType": "github"
+    },
+    "better-auth-security-best-practices": {
+      "commit": "20c9e88a5c007461a703f1c213572b073196113e",
+      "computedHash": "36e9710eaa13c61c00bec00a4902fdc6ed829e6de13127238ae57494e93c1d9d",
+      "skillPath": "security/SKILL.md",
+      "source": "better-auth/skills",
+      "sourceType": "github"
+    },
+    "cdn-caching": {
+      "commit": "8829107cf5242726c31fac9b534603cdb5ff6ddd",
+      "computedHash": "ab5de10134a0ec79a75286b28e7aa1e7758a2194628bfac30ccfdcf05cb379f8",
+      "skillPath": "skills/cdn-caching/SKILL.md",
+      "source": "vercel/vercel-plugin",
+      "sourceType": "github"
+    },
+    "create-auth": {
+      "commit": "20c9e88a5c007461a703f1c213572b073196113e",
+      "computedHash": "6f68253a5ab812aa8c9b70c57609aca763093a594e3b07163142e0fa7d64904a",
+      "skillPath": "better-auth/create-auth/SKILL.md",
+      "source": "better-auth/skills",
+      "sourceType": "github"
+    },
+    "deployments-cicd": {
+      "commit": "8829107cf5242726c31fac9b534603cdb5ff6ddd",
+      "computedHash": "2f0c1154130f55d32d2d34820a867fe432e297e08f8f05644b6ce6e023cb9c90",
+      "skillPath": "skills/deployments-cicd/SKILL.md",
+      "source": "vercel/vercel-plugin",
+      "sourceType": "github"
+    },
+    "domains": {
+      "commit": "8829107cf5242726c31fac9b534603cdb5ff6ddd",
+      "computedHash": "42982a91edd7fd19e7510629c9553cac35030ba20763dbb52b1a3b4b82a0e2ca",
+      "skillPath": "skills/domains/SKILL.md",
+      "source": "vercel/vercel-plugin",
+      "sourceType": "github"
+    },
+    "env-vars": {
+      "commit": "8829107cf5242726c31fac9b534603cdb5ff6ddd",
+      "computedHash": "e51800706c8739419e94d8fc58abbb361accea5c2f9730c655b6bf6bbbf490d3",
+      "skillPath": "skills/env-vars/SKILL.md",
+      "source": "vercel/vercel-plugin",
+      "sourceType": "github"
+    },
+    "neon-postgres": {
+      "commit": "7fe7e4b6a1f8782c4c7f479f26c61bba45707fbb",
+      "computedHash": "8f236db352bee31749d9e354f6c263ab98f9cccace66cd974714b5b4778397d9",
+      "skillPath": "skills/neon-postgres/SKILL.md",
+      "source": "neondatabase/agent-skills",
+      "sourceType": "github"
+    },
+    "shadcn": {
+      "commit": "00d00f6a6c64c5854dcfa5be1351d9f00c57383c",
+      "computedHash": "837ecde5b9364a0fd9b8c422c00476e7b3e962d94d6380d6a203d5b6913463ed",
+      "skillPath": "skills/shadcn/SKILL.md",
+      "source": "shadcn-ui/ui",
+      "sourceType": "github"
+    },
+    "takumi-deploy": {
+      "commit": "49570f057878f47ccc20d0700cc83e03957618d3",
+      "computedHash": "09a1ba8eb796f2fb32e358bda07aff52cc842f78edb66166e19d6ecb48b500d6",
+      "skillPath": ".agents/skills/takumi-deploy/SKILL.md",
+      "source": "kane50613/takumi",
+      "sourceType": "github"
+    },
+    "takumi-fonts": {
+      "commit": "49570f057878f47ccc20d0700cc83e03957618d3",
+      "computedHash": "9b2b02002731ef67cd13ad0cc7efa15946dc27db65374f0fd77f4703b888a8a0",
+      "skillPath": ".agents/skills/takumi-fonts/SKILL.md",
+      "source": "kane50613/takumi",
+      "sourceType": "github"
+    },
+    "takumi-og-image": {
+      "commit": "49570f057878f47ccc20d0700cc83e03957618d3",
+      "computedHash": "ab7f8a5355a48aa02d3e8a32b5429e230e5b23b186e69032a35ecc2b6ba07daa",
+      "skillPath": ".agents/skills/takumi-og-image/SKILL.md",
+      "source": "kane50613/takumi",
+      "sourceType": "github"
+    },
+    "takumi-performance": {
+      "commit": "49570f057878f47ccc20d0700cc83e03957618d3",
+      "computedHash": "5a7c37323757a25083413002865f54831e3ea0f3edfbf627d12f8a9c9e2ceddb",
+      "skillPath": ".agents/skills/takumi-performance/SKILL.md",
+      "source": "kane50613/takumi",
+      "sourceType": "github"
+    },
+    "vercel-firewall": {
+      "commit": "8829107cf5242726c31fac9b534603cdb5ff6ddd",
+      "computedHash": "ea2858e13afcce1f06a33c0e0fb4535a585a42b2fbaefa28c9c8d65fd11d3620",
+      "skillPath": "skills/vercel-firewall/SKILL.md",
+      "source": "vercel/vercel-plugin",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

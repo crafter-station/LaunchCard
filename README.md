@@ -10,7 +10,7 @@ cp .env.example .env
 bun run dev
 ```
 
-Set `DATABASE_URL` in `.env` to a Neon connection string.
+Follow [setup.md](setup.md) to configure Neon, Google, GitHub and Vercel.
 
 ## Verification
 
