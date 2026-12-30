@@ -1,6 +1,7 @@
 import { type CardStyle, DEFAULT_CARD_STYLE } from "@launch-card/core";
 import { useEffect, useState } from "react";
 import { CardPreview } from "./card-preview";
+import { phaseAt } from "./preview-moment";
 import {
   buildPreview,
   type PreviewLaunch,
@@ -25,8 +26,13 @@ export function NextLaunchPreview({
     () => setPayload(buildPreview({ launches, settings, style, showBrand })),
     [launches, settings, style, showBrand],
   );
-  return payload ? (
-    <CardPreview payload={payload} phase="teaser" locale="es" />
+  const launch = payload?.launches[0];
+  return payload && launch ? (
+    <CardPreview
+      payload={payload}
+      phase={phaseAt(launch, Date.now())}
+      locale="es"
+    />
   ) : (
     <div className="min-h-96 rounded-lg border bg-neutral-900" />
   );

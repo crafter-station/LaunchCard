@@ -43,6 +43,7 @@ export const THEMES: Choice<CardTheme>[] = [
   { value: "halftone", label: "Trama" },
   { value: "mono", label: "Mono" },
   { value: "bitmap", label: "Bitmap" },
+  { value: "dither", label: "Dither" },
   { value: "marble", label: "Mármol" },
   { value: "liftoff", label: "Despegue" },
   { value: "holo", label: "Holo" },

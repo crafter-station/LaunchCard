@@ -121,6 +121,28 @@ describe("single-animation guard and pointer math", () => {
 
     expect(
       resolveActiveAnimation({
+        theme: "dither",
+        borderEffect: "hairline",
+        cursorEffect: "none",
+        phase: "teaser",
+        reducedMotion: false,
+        visible: true,
+      }),
+    ).toBe("ripple");
+
+    expect(
+      resolveActiveAnimation({
+        theme: "dither",
+        borderEffect: "hairline",
+        cursorEffect: "none",
+        phase: "live",
+        reducedMotion: true,
+        visible: true,
+      }),
+    ).toBe("none");
+
+    expect(
+      resolveActiveAnimation({
         theme: "mono",
         borderEffect: "hairline",
         cursorEffect: "none",

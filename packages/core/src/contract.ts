@@ -14,6 +14,7 @@ export const CARD_THEMES = [
   "halftone",
   "mono",
   "bitmap",
+  "dither",
   "marble",
   "liftoff",
   "holo",

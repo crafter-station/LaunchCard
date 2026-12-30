@@ -19,6 +19,7 @@ import {
 } from "./art";
 import { resolveCarouselKey } from "./carousel";
 import { createCountdown } from "./countdown";
+import { createDitherCanvas } from "./dither-canvas";
 import { formatDayMonth, getMessages } from "./messages";
 import { sanitizeColor, sanitizeUrl } from "./security";
 import {
@@ -541,7 +542,16 @@ export function renderCard(params: RenderParams): RenderResult | null {
     style.showCover && format !== "bar"
       ? sanitizeUrl(launch.coverUrl, allowLocalhostHttp)
       : null;
-  if (safeCover) {
+  if (style.theme === "dither") {
+    const ditherCanvas = createDitherCanvas({
+      root,
+      accent: resolveAccent(style.theme, accent, effectiveScheme === "light"),
+      light: effectiveScheme === "light",
+      coverUrl: safeCover,
+      signal,
+    });
+    if (ditherCanvas) art.replaceWith(ditherCanvas);
+  } else if (safeCover) {
     hero.append(createSafeImage(safeCover, "", 360, 180, "lc-cover", signal));
   }
 

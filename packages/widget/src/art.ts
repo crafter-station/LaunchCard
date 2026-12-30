@@ -18,6 +18,7 @@ export const POSTER_THEMES: readonly CardTheme[] = [
   "halftone",
   "mono",
   "bitmap",
+  "dither",
   "marble",
   "liftoff",
 ];
@@ -284,6 +285,46 @@ function bitmap({ accent, light, random }: Scene): Shape[] {
   return [
     ink(back, mix(accent, light ? "#ffffff" : "#000000", 0.45), 6),
     ink(front, accent, 6),
+  ];
+}
+
+/** Rings of light around a planet; `phase` moves the rings. */
+export function ditherGlow(x: number, y: number, phase: number) {
+  const distance = Math.hypot((x - 0.52) * 1.1, (y - 0.34) * 1.25);
+  const wave = distance * 24 - phase;
+  return (
+    Math.max(0, 1 - distance * 1.55) +
+    Math.sin(wave) * 0.18 +
+    Math.abs(Math.cos(wave)) * 0.16
+  );
+}
+
+/** 0 leaves the cell empty, 1 paints it gray and 2 paints it in the accent color. */
+export function ditherLevel(luma: number, column: number, row: number) {
+  const limit = ((BAYER[(row % 4) * 4 + (column % 4)] ?? 0) + 0.5) / 16;
+  return luma > limit + 0.16 ? 2 : luma > limit ? 1 : 0;
+}
+
+export const ditherColors = (accent: string, light: boolean) => [
+  light ? "#f5f5f4" : "#09090b",
+  light ? "#a3a3a6" : "#5c5c63",
+  mix(accent, light ? "#0a0a0c" : "#fafafa", 0.2),
+];
+
+function dither({ accent, light, random }: Scene): Shape[] {
+  const phase = random() * 6;
+  const inks = ["", "", ""];
+  for (let row = 0; row < 67; row += 1) {
+    for (let column = 0; column < 67; column += 1) {
+      const luma = ditherGlow(column / 67, row / 67, phase);
+      inks[ditherLevel(luma, column, row)] += `M${column * 6} ${row * 6}h6`;
+    }
+  }
+  const [background = "", gray = "", main = ""] = ditherColors(accent, light);
+  return [
+    ["rect", { width: 400, height: 400, fill: background }],
+    ink(inks[1] ?? "", gray, 6),
+    ink(inks[2] ?? "", main, 6),
   ];
 }
 
@@ -567,6 +608,7 @@ const SCENES: Record<CardTheme, (scene: Scene) => Shape[]> = {
   halftone,
   mono,
   bitmap,
+  dither,
   marble,
   liftoff,
   holo,

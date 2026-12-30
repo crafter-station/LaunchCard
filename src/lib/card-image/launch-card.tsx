@@ -38,7 +38,7 @@ interface Palette {
   pillText: string;
 }
 
-const UPPERCASE_THEMES: CardTheme[] = ["grain", "halftone", "bitmap"];
+const UPPERCASE_THEMES: CardTheme[] = ["grain", "halftone", "bitmap", "dither"];
 const DAY_MS = 86_400_000;
 
 function hexToRgba(hex: string, alpha: number): string {
@@ -76,6 +76,7 @@ function resolvePalette(
 
   switch (theme) {
     case "crafter":
+    case "dither":
     case "marble":
     case "liftoff": {
       const { bg, surface, border, fg, muted } =

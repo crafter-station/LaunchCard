@@ -5,7 +5,7 @@ import type {
   LaunchPhase,
 } from "@launch-card/core";
 
-export type ActiveAnimation = "none" | "cursor" | "beam" | "live";
+export type ActiveAnimation = "none" | "cursor" | "beam" | "ripple" | "live";
 
 export interface ThemePalette {
   bg: string;
@@ -108,6 +108,28 @@ export const THEME_PALETTES: Record<
       ctaBg: "#0a0a0a",
       ctaFg: "#fbfbfa",
       badgeBg: "#f0f0ee",
+    },
+  },
+  dither: {
+    dark: {
+      bg: "#09090b",
+      surface: "#161619",
+      fg: "#fafafa",
+      muted: "#b4b4bc",
+      border: "#34343a",
+      ctaBg: "#fafafa",
+      ctaFg: "#09090b",
+      badgeBg: "#18181c",
+    },
+    light: {
+      bg: "#f5f5f4",
+      surface: "#e7e7e5",
+      fg: "#0a0a0c",
+      muted: "#4b4b50",
+      border: "#c8c8cc",
+      ctaBg: "#0a0a0c",
+      ctaFg: "#f5f5f4",
+      badgeBg: "#e7e7e5",
     },
   },
   mono: {
@@ -257,6 +279,7 @@ export function resolveActiveAnimation(params: {
     return "cursor";
   }
   if (params.borderEffect === "beam") return "beam";
+  if (params.theme === "dither") return "ripple";
   if (params.phase === "live") return "live";
   return "none";
 }

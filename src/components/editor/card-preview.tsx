@@ -11,16 +11,7 @@ import { attachStyles } from "@launch-card/widget/styles";
 import { resolveActiveAnimation } from "@launch-card/widget/themes";
 import { cn } from "cn";
 import { useEffect, useRef } from "react";
-
-const HOUR_MS = 3_600_000;
-
-function momentFor(phase: LaunchPhase, payload: PlacementPayload) {
-  const launch = payload.launches[0];
-  if (!launch) return Date.now();
-  if (phase === "live") return launch.launchAt + HOUR_MS;
-  if (phase === "recap") return launch.liveUntil + HOUR_MS;
-  return launch.launchAt - 27 * HOUR_MS;
-}
+import { previewMoment } from "./preview-moment";
 
 export function CardPreview({
   payload,
@@ -42,7 +33,7 @@ export function CardPreview({
 
     const controller = new AbortController();
     const { signal } = controller;
-    const start = momentFor(phase, payload);
+    const start = previewMoment(launch, phase, Date.now());
     const { format, theme, borderEffect, cursorEffect } = payload.style;
     loadThemeFonts(document, theme, location.origin);
     const shared = {
