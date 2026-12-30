@@ -770,6 +770,14 @@
   background: var(--lc-bg);
   border-radius: 6px;
 }
+.lc-root[data-poster][data-format="vertical"] .lc-hero {
+  container-type: inline-size;
+}
+@container (max-width: 335px) {
+  .lc-root[data-poster] .lc-date {
+    top: 48px;
+  }
+}
 .lc-root[data-poster]:is([data-format="vertical"], [data-format="floating"])
   :is(.lc-cover, .lc-dither) {
   height: 64%;

@@ -140,11 +140,11 @@ const MESSAGES: Record<Locale, WidgetMessages> = {
     byBrand: (brandName) => `Por ${brandName}`,
     phaseText: (phase, launchAt, now) => {
       if (phase === "live") return "En vivo en Product Hunt";
-      if (phase === "recap") return "Ya lanzado en Product Hunt";
+      if (phase === "recap") return "Lanzado en Product Hunt";
       const diff = calendarDayDiff(now, launchAt);
       if (diff <= 0) return "Hoy en Product Hunt";
       if (diff === 1) return "Mañana en Product Hunt";
-      return `El ${formatShortDate("es", launchAt)} en Product Hunt`;
+      return "Pronto en Product Hunt";
     },
     agendaStatus: (phase, launchAt, now) => {
       if (phase === "live") return "En vivo";
@@ -177,7 +177,7 @@ const MESSAGES: Record<Locale, WidgetMessages> = {
       const diff = calendarDayDiff(now, launchAt);
       if (diff <= 0) return "Today on Product Hunt";
       if (diff === 1) return "Tomorrow on Product Hunt";
-      return `${formatShortDate("en", launchAt)} on Product Hunt`;
+      return "Soon on Product Hunt";
     },
     agendaStatus: (phase, launchAt, now) => {
       if (phase === "live") return "Live";

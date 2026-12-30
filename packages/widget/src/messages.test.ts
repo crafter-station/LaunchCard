@@ -39,15 +39,14 @@ describe("calendarDayDiff and date-aware messages", () => {
     expect(es.phaseText("teaser", launchAt, dayBefore)).toBe(
       "Mañana en Product Hunt",
     );
-    expect(es.phaseText("teaser", launchAt, threeDaysBefore)).toContain("6");
-    expect(es.phaseText("teaser", launchAt, threeDaysBefore)).toContain(
-      "en Product Hunt",
+    expect(es.phaseText("teaser", launchAt, threeDaysBefore)).toBe(
+      "Pronto en Product Hunt",
     );
     expect(es.phaseText("live", launchAt, launchAt)).toBe(
       "En vivo en Product Hunt",
     );
     expect(es.phaseText("recap", launchAt, launchAt)).toBe(
-      "Ya lanzado en Product Hunt",
+      "Lanzado en Product Hunt",
     );
     expect(es.nextText("openhero", launchAt, dayBefore)).toBe(
       "Mañana: openhero",
@@ -63,8 +62,8 @@ describe("calendarDayDiff and date-aware messages", () => {
     expect(en.phaseText("teaser", launchAt, dayBefore)).toBe(
       "Tomorrow on Product Hunt",
     );
-    expect(en.phaseText("teaser", launchAt, threeDaysBefore)).toContain(
-      "on Product Hunt",
+    expect(en.phaseText("teaser", launchAt, threeDaysBefore)).toBe(
+      "Soon on Product Hunt",
     );
     expect(en.phaseText("live", launchAt, launchAt)).toBe(
       "Live on Product Hunt",

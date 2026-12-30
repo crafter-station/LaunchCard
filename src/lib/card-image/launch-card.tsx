@@ -139,7 +139,7 @@ function getStatusLabel(
   }
   if (phase === "recap") {
     return locale === "es"
-      ? "Ya lanzado en Product Hunt"
+      ? "Lanzado en Product Hunt"
       : "Launched on Product Hunt";
   }
   const diff = utcDayDiff(launchAt, nowMs);
