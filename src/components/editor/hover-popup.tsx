@@ -12,10 +12,13 @@ export interface Point {
 /** Floats beside the pointer, on the side with room and always inside the window. */
 export function HoverPopup({
   origin,
+  scale,
   onClose,
   children,
 }: {
   origin: Point;
+  /** Unlike zoom, it keeps the width that the card layout depends on. */
+  scale: number;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -26,7 +29,7 @@ export function HoverPopup({
     if (!popup) return;
     let point = origin;
     const place = () => {
-      const { offsetWidth: width, offsetHeight: height } = popup;
+      const { width, height } = popup.getBoundingClientRect();
       const right = point.x + GAP;
       const left =
         right + width + MARGIN <= innerWidth ? right : point.x - GAP - width;
@@ -65,7 +68,8 @@ export function HoverPopup({
       aria-hidden="true"
       inert
       data-hover-popup
-      className="pointer-events-none fixed top-0 left-0 z-40 w-90 rounded-lg shadow-2xl shadow-black"
+      style={{ scale }}
+      className="pointer-events-none fixed top-0 left-0 z-40 w-90 origin-top-left *:min-h-0! rounded-lg shadow-2xl shadow-black"
     >
       {children}
     </div>,

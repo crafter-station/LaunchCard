@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
+import { isWideFormat } from "./card-preview";
 import { HoverPopup, type Point } from "./hover-popup";
 import { NextLaunchPreview } from "./next-launch-preview";
 import type { PreviewLaunch, PreviewSettings } from "./preview-payload";
@@ -130,7 +131,11 @@ export function PlacementList({
         ))}
       </ul>
       {preview && previewed && (
-        <HoverPopup origin={preview.origin} onClose={closePreview}>
+        <HoverPopup
+          origin={preview.origin}
+          scale={isWideFormat(previewed.style.format) ? 0.8 : 0.6}
+          onClose={closePreview}
+        >
           {previewed.launches.length > 0 ? (
             <NextLaunchPreview
               launches={previewed.launches}

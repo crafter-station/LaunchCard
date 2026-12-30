@@ -13,6 +13,9 @@ import { cn } from "cn";
 import { useEffect, useRef } from "react";
 import { previewMoment } from "./preview-moment";
 
+export const isWideFormat = (format: string) =>
+  ["horizontal", "bar"].includes(format);
+
 export function CardPreview({
   payload,
   phase,
@@ -93,7 +96,7 @@ export function CardPreview({
     };
   }, [payload, phase, locale]);
 
-  const isWide = ["horizontal", "bar"].includes(payload.style.format);
+  const isWide = isWideFormat(payload.style.format);
   const isLight = payload.style.colorScheme === "light";
   return (
     <div
