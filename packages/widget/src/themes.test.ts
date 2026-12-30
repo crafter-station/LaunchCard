@@ -64,8 +64,7 @@ describe("theme contrast AA compliance", () => {
         expect(contrastRatio(p.muted, p.bg)).toBeGreaterThanOrEqual(4.5);
         expect(contrastRatio(p.fg, p.surface)).toBeGreaterThanOrEqual(4.5);
         expect(contrastRatio(p.muted, p.surface)).toBeGreaterThanOrEqual(4.5);
-        expect(contrastRatio(p.fg, p.badgeBg)).toBeGreaterThanOrEqual(4.5);
-        expect(contrastRatio(p.ctaFg, p.ctaBg)).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio(p.fg, p.surface)).toBeGreaterThanOrEqual(4.5);
       }
     }
   });

@@ -13,10 +13,24 @@ export interface ThemePalette {
   fg: string;
   muted: string;
   border: string;
-  ctaBg: string;
-  ctaFg: string;
-  badgeBg: string;
 }
+
+const INK: Record<"dark" | "light", ThemePalette> = {
+  dark: {
+    bg: "#050505",
+    surface: "#121212",
+    fg: "#fafafa",
+    muted: "#b4b4b4",
+    border: "#2b2b2b",
+  },
+  light: {
+    bg: "#fbfbfa",
+    surface: "#f0f0ee",
+    fg: "#0a0a0a",
+    muted: "#4d4d4d",
+    border: "#d6d6d3",
+  },
+};
 
 export const THEME_PALETTES: Record<
   CardTheme,
@@ -29,9 +43,6 @@ export const THEME_PALETTES: Record<
       fg: "#f3f3e9",
       muted: "#b3b7a8",
       border: "#41443a",
-      ctaBg: "#f4d56d",
-      ctaFg: "#20221d",
-      badgeBg: "#22251f",
     },
     light: {
       bg: "#f7f7f2",
@@ -39,77 +50,11 @@ export const THEME_PALETTES: Record<
       fg: "#20221d",
       muted: "#60635a",
       border: "#cfd1c8",
-      ctaBg: "#f4d56d",
-      ctaFg: "#20221d",
-      badgeBg: "#efefe8",
     },
   },
-  grain: {
-    dark: {
-      bg: "#050505",
-      surface: "#121212",
-      fg: "#fafafa",
-      muted: "#b4b4b4",
-      border: "#2b2b2b",
-      ctaBg: "#fafafa",
-      ctaFg: "#050505",
-      badgeBg: "#121212",
-    },
-    light: {
-      bg: "#fbfbfa",
-      surface: "#f0f0ee",
-      fg: "#0a0a0a",
-      muted: "#4d4d4d",
-      border: "#d6d6d3",
-      ctaBg: "#0a0a0a",
-      ctaFg: "#fbfbfa",
-      badgeBg: "#f0f0ee",
-    },
-  },
-  halftone: {
-    dark: {
-      bg: "#050505",
-      surface: "#121212",
-      fg: "#fafafa",
-      muted: "#b4b4b4",
-      border: "#2b2b2b",
-      ctaBg: "#fafafa",
-      ctaFg: "#050505",
-      badgeBg: "#121212",
-    },
-    light: {
-      bg: "#fbfbfa",
-      surface: "#f0f0ee",
-      fg: "#0a0a0a",
-      muted: "#4d4d4d",
-      border: "#d6d6d3",
-      ctaBg: "#0a0a0a",
-      ctaFg: "#fbfbfa",
-      badgeBg: "#f0f0ee",
-    },
-  },
-  bitmap: {
-    dark: {
-      bg: "#050505",
-      surface: "#121212",
-      fg: "#fafafa",
-      muted: "#b4b4b4",
-      border: "#2b2b2b",
-      ctaBg: "#fafafa",
-      ctaFg: "#050505",
-      badgeBg: "#121212",
-    },
-    light: {
-      bg: "#fbfbfa",
-      surface: "#f0f0ee",
-      fg: "#0a0a0a",
-      muted: "#4d4d4d",
-      border: "#d6d6d3",
-      ctaBg: "#0a0a0a",
-      ctaFg: "#fbfbfa",
-      badgeBg: "#f0f0ee",
-    },
-  },
+  grain: INK,
+  halftone: INK,
+  bitmap: INK,
   dither: {
     dark: {
       bg: "#09090b",
@@ -117,9 +62,6 @@ export const THEME_PALETTES: Record<
       fg: "#fafafa",
       muted: "#b4b4bc",
       border: "#34343a",
-      ctaBg: "#fafafa",
-      ctaFg: "#09090b",
-      badgeBg: "#18181c",
     },
     light: {
       bg: "#f5f5f4",
@@ -127,9 +69,6 @@ export const THEME_PALETTES: Record<
       fg: "#0a0a0c",
       muted: "#4b4b50",
       border: "#c8c8cc",
-      ctaBg: "#0a0a0c",
-      ctaFg: "#f5f5f4",
-      badgeBg: "#e7e7e5",
     },
   },
   mono: {
@@ -139,9 +78,6 @@ export const THEME_PALETTES: Record<
       fg: "#fafafa",
       muted: "#a1a1aa",
       border: "#262626",
-      ctaBg: "#fafafa",
-      ctaFg: "#09090b",
-      badgeBg: "#171717",
     },
     light: {
       bg: "#ffffff",
@@ -149,9 +85,6 @@ export const THEME_PALETTES: Record<
       fg: "#09090b",
       muted: "#52525b",
       border: "#e4e4e7",
-      ctaBg: "#09090b",
-      ctaFg: "#ffffff",
-      badgeBg: "#f4f4f5",
     },
   },
   marble: {
@@ -161,9 +94,6 @@ export const THEME_PALETTES: Record<
       fg: "#fafafa",
       muted: "#b4b4b4",
       border: "#2b2b2b",
-      ctaBg: "#ffd60a",
-      ctaFg: "#070707",
-      badgeBg: "#141414",
     },
     light: {
       bg: "#f6f5f1",
@@ -171,9 +101,6 @@ export const THEME_PALETTES: Record<
       fg: "#0a0a0a",
       muted: "#4d4d4a",
       border: "#d3d1c8",
-      ctaBg: "#0a0a0a",
-      ctaFg: "#f6f5f1",
-      badgeBg: "#ebeae4",
     },
   },
   liftoff: {
@@ -183,9 +110,6 @@ export const THEME_PALETTES: Record<
       fg: "#f7f6f3",
       muted: "#b4b4c1",
       border: "#2a2a36",
-      ctaBg: "#f7f6f3",
-      ctaFg: "#0b0b10",
-      badgeBg: "#15151d",
     },
     light: {
       bg: "#f8f7f4",
@@ -193,9 +117,6 @@ export const THEME_PALETTES: Record<
       fg: "#12121a",
       muted: "#51515e",
       border: "#d6d5d2",
-      ctaBg: "#12121a",
-      ctaFg: "#f8f7f4",
-      badgeBg: "#edecea",
     },
   },
   pixel: {
@@ -205,9 +126,6 @@ export const THEME_PALETTES: Record<
       fg: "#f4f4f0",
       muted: "#b2b2be",
       border: "#e4e4e7",
-      ctaBg: "#facc15",
-      ctaFg: "#111116",
-      badgeBg: "#1f1f29",
     },
     light: {
       bg: "#fdfcf7",
@@ -215,9 +133,6 @@ export const THEME_PALETTES: Record<
       fg: "#141413",
       muted: "#4b4b44",
       border: "#141413",
-      ctaBg: "#141413",
-      ctaFg: "#fdfcf7",
-      badgeBg: "#efece0",
     },
   },
   andes: {
@@ -227,9 +142,6 @@ export const THEME_PALETTES: Record<
       fg: "#faf5ee",
       muted: "#c7b8a8",
       border: "#3d2e24",
-      ctaBg: "#e8a855",
-      ctaFg: "#120f0d",
-      badgeBg: "#221a15",
     },
     light: {
       bg: "#fbf7f0",
@@ -237,9 +149,6 @@ export const THEME_PALETTES: Record<
       fg: "#1c1410",
       muted: "#5c4637",
       border: "#c8ae92",
-      ctaBg: "#7c2d12",
-      ctaFg: "#fbf7f0",
-      badgeBg: "#f2e8da",
     },
   },
   holo: {
@@ -249,9 +158,6 @@ export const THEME_PALETTES: Record<
       fg: "#fafafa",
       muted: "#b0b3c6",
       border: "#2c2d42",
-      ctaBg: "#fafafa",
-      ctaFg: "#0b0b10",
-      badgeBg: "#181826",
     },
     light: {
       bg: "#fafafa",
@@ -259,9 +165,6 @@ export const THEME_PALETTES: Record<
       fg: "#0f101a",
       muted: "#4b4d63",
       border: "#cfd2e2",
-      ctaBg: "#0f101a",
-      ctaFg: "#fafafa",
-      badgeBg: "#f1f2f7",
     },
   },
 };

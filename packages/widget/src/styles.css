@@ -30,10 +30,7 @@
   --lc-fg: #fafafa;
   --lc-muted: #a1a1aa;
   --lc-border: #262626;
-  --lc-cta-bg: #fafafa;
-  --lc-cta-fg: #09090b;
   --lc-dot: #22c55e;
-  --lc-badge-bg: #171717;
   --lc-radius: 12px;
   color: var(--lc-fg);
 }
@@ -459,7 +456,7 @@
 }
 .lc-ag-row[data-active="true"] {
   border-color: var(--lc-accent);
-  background: var(--lc-badge-bg);
+  background: var(--lc-surface);
 }
 .lc-ag-date {
   display: flex;

@@ -199,9 +199,6 @@ function createStyledShell(params: {
   rs.setProperty("--lc-fg", palette.fg);
   rs.setProperty("--lc-muted", palette.muted);
   rs.setProperty("--lc-border", palette.border);
-  rs.setProperty("--lc-cta-bg", palette.ctaBg);
-  rs.setProperty("--lc-cta-fg", palette.ctaFg);
-  rs.setProperty("--lc-badge-bg", palette.badgeBg);
   rs.setProperty("--lc-radius", `${style.radius}px`);
   const color = resolveAccent(style.theme, accent, effectiveScheme === "light");
   rs.setProperty("--lc-accent", color);
