@@ -1,6 +1,8 @@
 import react from "@astrojs/react";
 import vercel from "@astrojs/vercel";
 import { cacheVercel } from "@astrojs/vercel/cache";
+import clerk from "@clerk/astro";
+import { esES } from "@clerk/localizations";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, envField } from "astro/config";
 
@@ -39,6 +41,11 @@ function resolveSite() {
   return VERCEL_URL ? `https://${VERCEL_URL}` : "http://localhost:4330";
 }
 
+// Until both keys exist, the panel keeps its previous sign-in.
+const hasClerkKeys = Boolean(
+  process.env.PUBLIC_CLERK_PUBLISHABLE_KEY && process.env.CLERK_SECRET_KEY,
+);
+
 export default defineConfig({
   site: resolveSite(),
   output: "server",
@@ -60,7 +67,10 @@ export default defineConfig({
     ],
   }),
   cache: { provider: cacheVercel() },
-  integrations: [react()],
+  integrations: [
+    react(),
+    ...(hasClerkKeys ? [clerk({ localization: esES })] : []),
+  ],
   vite: { plugins: [widgetCssAsText, tailwindcss(), bundleServerDependencies] },
   env: {
     schema: {

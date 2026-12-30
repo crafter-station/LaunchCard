@@ -1,0 +1,47 @@
+---
+import { SignIn, SignOutButton } from "@clerk/astro/components";
+import { buttonVariants } from "@/components/ui/button";
+
+interface Props {
+  isSignedIn: boolean;
+}
+
+const appearance = {
+  variables: {
+    colorBackground: "transparent",
+    colorForeground: "#ededed",
+    colorMutedForeground: "#a1a1a1",
+    colorPrimary: "#ededed",
+    colorPrimaryForeground: "#0a0a0a",
+    colorInput: "transparent",
+    colorInputForeground: "#ededed",
+    colorNeutral: "#ffffff",
+  },
+  elements: {
+    rootBox: { width: "100%" },
+    cardBox: { width: "100%", boxShadow: "none", border: "none" },
+    card: { padding: "0", boxShadow: "none", border: "none" },
+    header: { display: "none" },
+    footer: { display: "none" },
+  },
+};
+---
+
+{
+  Astro.props.isSignedIn ? (
+    <div class="mt-8 grid gap-3">
+      <a href="/dashboard" class={buttonVariants()}>
+        Volver a intentar
+      </a>
+      <SignOutButton asChild redirectUrl="/login"><button type="button" class={buttonVariants({ variant: "outline" })}>Usar otra cuenta</button></SignOutButton>
+    </div>
+  ) : (
+    <div class="mt-8">
+      <SignIn
+        routing="hash"
+        forceRedirectUrl="/dashboard"
+        appearance={appearance}
+      />
+    </div>
+  )
+}

@@ -1,22 +1,24 @@
 import { defineMiddleware } from "astro:middleware";
+import { guardPanel, isClerkEnabled } from "@/lib/auth/guard";
 import { isPublicPath } from "@/lib/auth/routes";
 
+// The auth stack is loaded on demand so public endpoints skip it on cold starts.
 export const onRequest = defineMiddleware(async (context, next) => {
-  if (isPublicPath(context.url.pathname)) return next();
+  const { pathname } = context.url;
 
-  // Loaded on demand so public endpoints skip the auth stack on cold starts.
-  const { getMember } = await import("@/lib/auth");
-  const member = await getMember(context.request.headers);
-
-  if (!member) {
-    return context.request.method === "GET"
-      ? context.redirect("/login")
-      : new Response(null, { status: 401 });
+  if (isClerkEnabled) {
+    // Clerk may redirect or set cookies, so cards and links never go through it.
+    if (isPublicPath(pathname) && pathname !== "/login") return next();
+    const { clerkGuard } = await import("@/lib/auth/clerk");
+    return (await clerkGuard(context, next)) ?? next();
   }
 
-  context.locals.member = member;
-  const response = await next();
-  response.headers.set("Cache-Control", "private, no-store");
-  response.headers.set("X-Frame-Options", "DENY");
-  return response;
+  if (isPublicPath(pathname)) return next();
+  const { getMember } = await import("@/lib/auth");
+  const member = await getMember(context.request.headers);
+  return guardPanel(
+    context,
+    next,
+    member ? { state: "allowed", member } : { state: "signed_out" },
+  );
 });

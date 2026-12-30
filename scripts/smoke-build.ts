@@ -23,6 +23,8 @@ Object.assign(process.env, {
 delete process.env.GITHUB_CLIENT_ID;
 delete process.env.GITHUB_CLIENT_SECRET;
 delete process.env.GEMINI_API_KEY;
+delete process.env.PUBLIC_CLERK_PUBLISHABLE_KEY;
+delete process.env.CLERK_SECRET_KEY;
 
 // Running outside the repository exposes modules missing from the bundle.
 const directory = await mkdtemp(join(tmpdir(), "launch-card-smoke-"));
