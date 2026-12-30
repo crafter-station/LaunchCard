@@ -1,25 +1,26 @@
 import { defineMiddleware } from "astro:middleware";
+import type { Access } from "@/lib/auth/core-access";
 import { guardPanel, isClerkEnabled } from "@/lib/auth/guard";
-import { isLegacyAuthPath, isPublicPath } from "@/lib/auth/routes";
+import { isPublicPath } from "@/lib/auth/routes";
 
-// The auth stack is loaded on demand so public endpoints skip it on cold starts.
+// Clerk's production keys reject localhost, so `astro dev` has a fixed member.
+// Vite removes this branch from every build.
+const withoutClerk: Access = import.meta.env.DEV
+  ? {
+      state: "allowed",
+      member: { email: "@local", name: "Desarrollo local", image: null },
+    }
+  : { state: "unavailable" };
+
 export const onRequest = defineMiddleware(async (context, next) => {
   const { pathname } = context.url;
-
-  if (isClerkEnabled) {
-    if (isLegacyAuthPath(pathname)) return new Response(null, { status: 404 });
-    // Clerk may redirect or set cookies, so cards and links never go through it.
-    if (isPublicPath(pathname) && pathname !== "/login") return next();
-    const { clerkGuard } = await import("@/lib/auth/clerk");
-    return (await clerkGuard(context, next)) ?? next();
+  // Clerk may redirect or set cookies, so cards and links never go through it.
+  if (isPublicPath(pathname) && (pathname !== "/login" || !isClerkEnabled)) {
+    return next();
   }
+  if (!isClerkEnabled) return guardPanel(context, next, withoutClerk);
 
-  if (isPublicPath(pathname)) return next();
-  const { getMember } = await import("@/lib/auth");
-  const member = await getMember(context.request.headers);
-  return guardPanel(
-    context,
-    next,
-    member ? { state: "allowed", member } : { state: "signed_out" },
-  );
+  // Loaded on demand so public endpoints skip it on cold starts.
+  const { clerkGuard } = await import("@/lib/auth/clerk");
+  return (await clerkGuard(context, next)) ?? next();
 });

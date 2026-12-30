@@ -1,6 +1,6 @@
 # Launch Card
 
-Embeddable card that shows upcoming Crafter Station launches on Product Hunt. The full plan lives in [plan.md](plan.md).
+Embeddable card that shows upcoming Crafter Station launches on Product Hunt. Products come from Crafter Signals; this panel only manages the cards.
 
 <a href="https://launchcard.crafter.run/go/02qpH1cEWZSkjtVz"><img src="https://launchcard.crafter.run/card/02qpH1cEWZSkjtVz.png" width="360" alt="Crafter Station launch" /></a>
 
@@ -12,7 +12,7 @@ cp .env.example .env
 bun run dev
 ```
 
-Follow [setup.md](setup.md) to configure Neon, Google, GitHub and Vercel.
+Fill in `.env` with the values of each service. Locally, leave the two Clerk keys empty: `bun run dev` opens the panel without signing in. Use a development database, because that panel can edit everything.
 
 ## Verification
 

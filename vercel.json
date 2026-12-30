@@ -3,7 +3,7 @@
   "bunVersion": "1.x",
   "framework": "astro",
   "installCommand": "bun install --frozen-lockfile",
-  "buildCommand": "if [ \"$VERCEL_ENV\" = \"production\" ]; then bun run db:migrate && bun run db:seed; fi && bun run build",
+  "buildCommand": "if [ \"$VERCEL_ENV\" = \"production\" ]; then bun run db:migrate; fi && bun run build",
   "headers": [
     {
       "source": "/v1.js",

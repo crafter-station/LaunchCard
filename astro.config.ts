@@ -31,20 +31,20 @@ const widgetCssAsText = {
   },
 };
 
-// Public links are cached, so they must never depend on the request host.
-function resolveSite() {
-  const { VERCEL_ENV, VERCEL_URL, BETTER_AUTH_URL } = process.env;
-  if (VERCEL_ENV === "production") {
-    if (!BETTER_AUTH_URL) throw new Error("BETTER_AUTH_URL is required");
-    return new URL(BETTER_AUTH_URL).origin;
-  }
-  return VERCEL_URL ? `https://${VERCEL_URL}` : "http://localhost:4330";
-}
+const { VERCEL_ENV, VERCEL_URL } = process.env;
 
-// Until both keys exist, the panel keeps its previous sign-in.
 const hasClerkKeys = Boolean(
   process.env.PUBLIC_CLERK_PUBLISHABLE_KEY && process.env.CLERK_SECRET_KEY,
 );
+if (VERCEL_ENV === "production" && !hasClerkKeys) {
+  throw new Error("Without both Clerk keys nobody could open the panel");
+}
+
+// Public links are cached, so they must never depend on the request host.
+function resolveSite() {
+  if (VERCEL_ENV === "production") return "https://launchcard.crafter.run";
+  return VERCEL_URL ? `https://${VERCEL_URL}` : "http://localhost:4330";
+}
 
 export default defineConfig({
   site: resolveSite(),
@@ -75,35 +75,7 @@ export default defineConfig({
   env: {
     schema: {
       DATABASE_URL: envField.string({ context: "server", access: "secret" }),
-      BETTER_AUTH_SECRET: envField.string({
-        context: "server",
-        access: "secret",
-      }),
-      BETTER_AUTH_URL: envField.string({ context: "server", access: "secret" }),
-      GOOGLE_CLIENT_ID: envField.string({
-        context: "server",
-        access: "secret",
-      }),
-      GOOGLE_CLIENT_SECRET: envField.string({
-        context: "server",
-        access: "secret",
-      }),
-      GEMINI_API_KEY: envField.string({
-        context: "server",
-        access: "secret",
-        optional: true,
-      }),
       LAUNCHCARD_PURGE_SECRET: envField.string({
-        context: "server",
-        access: "secret",
-        optional: true,
-      }),
-      GITHUB_CLIENT_ID: envField.string({
-        context: "server",
-        access: "secret",
-        optional: true,
-      }),
-      GITHUB_CLIENT_SECRET: envField.string({
         context: "server",
         access: "secret",
         optional: true,

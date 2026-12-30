@@ -296,7 +296,7 @@ export function PlacementEditor({
           <EditorSection
             icon="icon-[lucide--rocket]"
             title="1. Elige qué productos anuncia"
-            description="Son los que ya creaste en Productos."
+            description="Llegan de Signals cuando se publican."
           >
             <Segmented
               label="Productos de la card"
@@ -323,7 +323,7 @@ export function PlacementEditor({
                   ? "La card cambia sola al siguiente producto. Toca uno para mostrar solo ese."
                   : "La card muestra solo los productos marcados."}
               {hasUnpublished &&
-                " Los que dicen “Sin publicar” saldrán cuando los publiques."}
+                " Los que dicen “Sin publicar” saldrán cuando se publiquen en Signals."}
             </p>
           </EditorSection>
 

@@ -16,6 +16,9 @@ export const clerkGuard = clerkMiddleware(
     const access: Access = token
       ? await checkCoreAccess(token)
       : { state: "signed_out" };
+    if (token && access.state === "allowed") {
+      context.locals.sessionToken = token;
+    }
     return guardPanel(context, next, access);
   },
   { authorizedParties: [new URL(import.meta.env.SITE).origin] },

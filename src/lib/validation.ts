@@ -18,6 +18,3 @@ export function emptyToNull<T extends z.ZodType>(schema: T) {
     schema.nullable(),
   );
 }
-
-export const optionalInteger = (min: number, max: number) =>
-  emptyToNull(z.coerce.number().int().min(min).max(max));

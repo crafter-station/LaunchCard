@@ -12,17 +12,10 @@ if (!config.runtime.startsWith("bun")) {
 // Fixed values keep real credentials from a local .env out of this check.
 Object.assign(process.env, {
   DATABASE_URL: "postgresql://user:password@localhost.invalid/db",
-  BETTER_AUTH_SECRET: "smoke-test-only-0123456789-abcdefghij",
-  BETTER_AUTH_URL: "http://localhost",
-  GOOGLE_CLIENT_ID: "smoke",
-  GOOGLE_CLIENT_SECRET: "smoke",
   LAUNCHCARD_PURGE_SECRET: "smoke",
 });
 
-// Optional variables must stay optional in production.
-delete process.env.GITHUB_CLIENT_ID;
-delete process.env.GITHUB_CLIENT_SECRET;
-delete process.env.GEMINI_API_KEY;
+// Without the keys the panel must stay closed, never open.
 delete process.env.PUBLIC_CLERK_PUBLISHABLE_KEY;
 delete process.env.CLERK_SECRET_KEY;
 
@@ -53,11 +46,11 @@ try {
 
   const checks = [
     { path: "/login", status: 200, type: "text/html" },
-    { path: "/", status: 302, location: "/login" },
-    { path: "/team", status: 302, location: "/login" },
-    { path: "/_actions/any", method: "POST", status: 401 },
+    { path: "/", status: 302, location: "/login?error=unavailable" },
+    { path: "/launches", status: 302, location: "/login?error=unavailable" },
+    { path: "/_actions/any", method: "POST", status: 503 },
     { path: "/api/internal/purge", method: "POST", status: 401 },
-    { path: "/api/auth/ok", status: 200, type: "application/json" },
+    { path: "/api/auth/ok", status: 302, location: "/login?error=unavailable" },
     { path: "/api/v1/placements/invalid", status: 404 },
     { path: "/card/invalid.png", status: 404 },
     { path: "/go/invalid", status: 404 },

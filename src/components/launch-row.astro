@@ -3,26 +3,31 @@ import { formatLima } from "@/features/launches/launch-date";
 import StatusPill from "./status-pill.astro";
 
 interface Props {
-  id: string;
+  href: string;
   name: string;
-  launchAt: Date;
+  launchAt: Date | null;
   accentColor: string | null;
   logoUrl: string | null;
   tagline: string | null;
   status: string;
+  note?: string | undefined;
 }
 
-const { id, name, launchAt, accentColor, logoUrl, tagline, status } =
+const { href, name, launchAt, accentColor, logoUrl, tagline, status, note } =
   Astro.props;
-const days = Math.round((launchAt.getTime() - Date.now()) / 86_400_000);
-const relative = new Intl.RelativeTimeFormat("es", { numeric: "auto" }).format(
-  days,
-  "day",
-);
+const isExternal = href.startsWith("https://");
+const relative =
+  launchAt &&
+  new Intl.RelativeTimeFormat("es", { numeric: "auto" }).format(
+    Math.round((launchAt.getTime() - Date.now()) / 86_400_000),
+    "day",
+  );
 ---
 
 <a
-  href={`/launches/${id}`}
+  {href}
+  target={isExternal ? "_blank" : undefined}
+  rel={isExternal ? "noopener" : undefined}
   class="group flex items-center gap-4 px-5 py-4 text-sm transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
 >
   {logoUrl
@@ -41,17 +46,16 @@ const relative = new Intl.RelativeTimeFormat("es", { numeric: "auto" }).format(
   <span class="min-w-0 flex-1">
     <span class="block font-medium">{name}</span>
     <span class="block truncate text-muted-foreground">
-      {tagline ?? "Falta la frase corta"}
+      {note ?? tagline ?? "Falta la frase corta"}
     </span>
   </span>
   <span class="hidden text-right sm:block">
-    <time class="block" datetime={launchAt.toISOString()}
-    >{formatLima(launchAt)}</time>
+    {launchAt ? <time class="block" datetime={launchAt.toISOString()}>{formatLima(launchAt)}</time> : "Sin fecha"}
     <span class="block text-muted-foreground text-xs">{relative}</span>
   </span>
   <StatusPill {status} />
   <span
     aria-hidden="true"
-    class="icon-[lucide--chevron-right] size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+    class:list={[isExternal ? "icon-[lucide--external-link]" : "icon-[lucide--chevron-right]", "size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5"]}
   ></span>
 </a>

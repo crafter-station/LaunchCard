@@ -98,7 +98,7 @@ const stats = [
             {upcoming.slice(0, 6).map((launch) => (
               <li>
                 <LaunchRow
-                  id={launch.id}
+                  href={`/launches/${launch.id}`}
                   name={launch.name}
                   launchAt={launch.launchAt}
                   accentColor={launch.accentColor}

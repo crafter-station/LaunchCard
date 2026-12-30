@@ -98,7 +98,7 @@ export function CardPreview({
   return (
     <div
       className={cn(
-        "relative isolate grid min-h-96 grid-cols-[minmax(0,1fr)] translate-z-0 place-items-center overflow-hidden rounded-lg border p-6",
+        "relative isolate grid min-h-96 grid-cols-[minmax(0,1fr)] translate-z-0 place-items-center overflow-hidden rounded-lg border px-4 py-6",
         isLight ? "bg-neutral-200" : "bg-neutral-900",
       )}
     >

@@ -29,9 +29,6 @@ const links = [
     label: "Métricas",
     icon: "icon-[lucide--chart-column]",
   },
-  ...(isClerkEnabled
-    ? []
-    : [{ href: "/team", label: "Core team", icon: "icon-[lucide--users]" }]),
   { href: "/settings", label: "Ajustes", icon: "icon-[lucide--settings]" },
 ];
 const signOutClass =
@@ -76,21 +73,10 @@ const signOutClass =
           <p class="truncate text-muted-foreground text-xs">{member.email}</p>
         </div>
         {
-          isClerkEnabled ? (
+          isClerkEnabled && (
             <button type="button" data-sign-out title="Salir" aria-label="Salir" class={signOutClass}>
               <span aria-hidden="true" class="icon-[lucide--log-out] size-4" />
             </button>
-          ) : (
-            <form method="post" action="/logout">
-              <button
-                type="submit"
-                title="Salir"
-                aria-label="Salir"
-                class={signOutClass}
-              >
-                <span aria-hidden="true" class="icon-[lucide--log-out] size-4" />
-              </button>
-            </form>
           )
         }
       </div>

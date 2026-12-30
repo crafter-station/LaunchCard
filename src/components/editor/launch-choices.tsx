@@ -1,4 +1,5 @@
 import { cn } from "cn";
+import { signalsLaunchUrl } from "@/features/launch-sync/signals-links";
 import type { PreviewLaunch } from "./preview-payload";
 
 export type LaunchChoice = PreviewLaunch & { id: string; isPublished: boolean };
@@ -25,10 +26,12 @@ export function LaunchChoices({
       <p className="rounded-lg border border-dashed p-6 text-center text-muted-foreground text-sm">
         Todavía no hay productos próximos.{" "}
         <a
-          href="/launches/new"
+          href={signalsLaunchUrl()}
+          target="_blank"
+          rel="noopener"
           className="text-foreground underline underline-offset-4"
         >
-          Crear producto
+          Crear en Signals
         </a>
       </p>
     );

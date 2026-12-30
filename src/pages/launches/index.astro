@@ -2,6 +2,8 @@
 import HowItWorks from "@/components/how-it-works.astro";
 import LaunchRow from "@/components/launch-row.astro";
 import { buttonVariants } from "@/components/ui/button";
+import { fetchSignalsDrafts } from "@/features/launch-sync/signals-drafts";
+import { signalsLaunchUrl } from "@/features/launch-sync/signals-links";
 import { describeLaunch } from "@/features/launches/launch-status";
 import { listLaunches } from "@/features/launches/launches";
 import { getSettings } from "@/features/settings/settings";
@@ -9,10 +11,14 @@ import PanelLayout from "@/layouts/panel-layout.astro";
 import { db } from "@/lib/db/client";
 
 const now = Date.now();
-const [launches, settings] = await Promise.all([
+const { sessionToken } = Astro.locals;
+const [launches, settings, unpublished] = await Promise.all([
   listLaunches(db),
   getSettings(db),
+  sessionToken ? fetchSignalsDrafts(sessionToken) : null,
 ]);
+const known = new Set(launches.map(({ slug }) => slug));
+const drafts = unpublished?.filter(({ slug }) => !known.has(slug));
 const months = Map.groupBy(launches, ({ launchAt }) =>
   launchAt.toLocaleDateString("es-PE", {
     timeZone: "America/Lima",
@@ -24,17 +30,17 @@ const months = Map.groupBy(launches, ({ launchAt }) =>
 
 <PanelLayout
   title="Productos"
-  description="Lo que se anuncia en las cards. Las horas son de Lima."
+  description="Llegan solos desde Signals al publicarse. Las horas son de Lima."
 >
-  <a slot="actions" href="/launches/new" class={buttonVariants()}>
-    <span aria-hidden="true" class="icon-[lucide--plus] size-4"></span>
-    Nuevo producto
+  <a slot="actions" href={signalsLaunchUrl()} target="_blank" rel="noopener" class={buttonVariants()}>
+    <span aria-hidden="true" class="icon-[lucide--external-link] size-4"></span>
+    Crear en Signals
   </a>
   <HowItWorks current={1} />
   {
     launches.length === 0 && (
       <p class="rounded-xl border border-dashed p-12 text-center text-muted-foreground text-sm">
-        Aún no hay productos. Crea el primero.
+        Aún no hay productos publicados en Signals.
       </p>
     )
   }
@@ -48,7 +54,7 @@ const months = Map.groupBy(launches, ({ launchAt }) =>
           {items.map((launch) => (
             <li>
               <LaunchRow
-                id={launch.id}
+                href={`/launches/${launch.id}`}
                 name={launch.name}
                 launchAt={launch.launchAt}
                 accentColor={launch.accentColor}
@@ -61,5 +67,38 @@ const months = Map.groupBy(launches, ({ launchAt }) =>
         </ul>
       </section>
     ))
+  }
+  {
+    drafts && drafts.length > 0 && (
+      <section class="mb-8">
+        <h2 class="font-medium text-muted-foreground text-sm">Sin publicar</h2>
+        <p class="mt-1 mb-3 text-muted-foreground text-xs">
+          Aún no salen en ninguna card. Complétalos y publícalos en Signals.
+        </p>
+        <ul class="divide-y overflow-hidden rounded-xl border bg-card">
+          {drafts.map((draft) => (
+            <li>
+              <LaunchRow
+                href={signalsLaunchUrl(draft.slug)}
+                name={draft.name}
+                launchAt={draft.launchAt}
+                accentColor={draft.accentColor}
+                logoUrl={draft.logoUrl}
+                tagline={draft.tagline}
+                status={draft.status}
+                note={draft.missing.length > 0 ? `Falta: ${draft.missing.join(", ")}` : undefined}
+              />
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+  {
+    sessionToken && !drafts && (
+      <p role="status" class="rounded-xl border border-dashed p-6 text-center text-muted-foreground text-sm">
+        No se pudieron leer los borradores de Signals. Recarga la página para intentarlo de nuevo.
+      </p>
+    )
   }
 </PanelLayout>
