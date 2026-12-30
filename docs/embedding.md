@@ -23,19 +23,28 @@ Paste the script and custom element once anywhere in your HTML. Replace `YOUR_PL
 ### Avoiding Layout Shift (CLS)
 
 - **`floating` format:** Automatically renders with `position: fixed` and `:host { display: contents }`, producing **0 CLS** even when the script arrives after first paint.
-- **Inline formats (`vertical`, `horizontal`, `bar`, `agenda`):** Because the script loads asynchronously, wrap the element in a container with a `min-height` matching your chosen format to keep CLS well below `0.1`:
+- **Inline formats (`vertical`, `horizontal`, `bar`, `agenda`):** The card hides itself outside the announcement dates, so do not reserve a fixed height: it would leave a gap. Place it where its arrival does not push the main content, and add spacing only while it is visible:
 
 ```html
-<div style="max-width: 340px; min-height: 365px;">
+<div class="launch-slot">
   <crafter-launch placement="YOUR_PLACEMENT_KEY"></crafter-launch>
 </div>
+<style>
+  .launch-slot { width: 100%; max-width: 360px; }
+  .launch-slot:has(crafter-launch[data-format]) { margin-top: 32px; }
+</style>
 ```
 
-Recommended `min-height` values:
-- `vertical` (with cover): `365px` (`210px` without cover)
-- `horizontal`: `150px`
-- `bar`: `56px`
-- `agenda`: `260px` (adjust to the number of scheduled launches)
+Sizes to plan for:
+
+| Format | Ideal width | Height |
+| --- | --- | --- |
+| `vertical` | 320–380 px | up to 540 px |
+| `horizontal` | 560–760 px | up to 345 px (stacks on phones, up to 440 px) |
+| `bar` | full width | 60–135 px (up to 275 px on phones) |
+| `agenda` | 320–480 px | about 355 px with three launches |
+
+The panel also has a **Copiar prompt para tu agente** button that gives a coding agent these rules for the chosen format.
 
 ---
 
@@ -54,8 +63,8 @@ Load the module script once in your root layout (`<head>`), then render `<crafte
 // components/LaunchBanner.tsx
 export function LaunchBanner() {
   return (
-    <div style={{ maxWidth: 340, minHeight: 365 }}>
-      <crafter-launch placement="YOUR_PLACEMENT_KEY" lang="en" />
+    <div style={{ width: "100%", maxWidth: 360 }}>
+      <crafter-launch placement="YOUR_PLACEMENT_KEY" suppressHydrationWarning />
     </div>
   );
 }
@@ -92,7 +101,7 @@ declare module "react" {
   <script type="module" async src="https://launchcard.crafter.run/v1.js"></script>
 </head>
 
-<div style="max-width: 340px; min-height: 365px;">
+<div style="width: 100%; max-width: 360px;">
   <crafter-launch placement="YOUR_PLACEMENT_KEY" lang="es"></crafter-launch>
 </div>
 ```
@@ -106,7 +115,7 @@ declare module "react" {
 
 ```vue
 <template>
-  <div style="max-width: 340px; min-height: 365px">
+  <div style="width: 100%; max-width: 360px">
     <crafter-launch placement="YOUR_PLACEMENT_KEY" lang="en" />
   </div>
 </template>
@@ -182,4 +191,4 @@ Content-Security-Policy:
 - **Idempotent:** Loading `/v1.js` more than once does not throw. Removing `<crafter-launch>` cleans up all timers, observers, and event listeners.
 - **Shadow DOM isolation:** Host CSS cannot leak into the card, and card CSS cannot leak into the host page.
 - **Privacy:** Zero cookies, zero IP storage, zero visitor identifiers, `credentials: "omit"` on all requests, and `referrerpolicy="no-referrer"` on images. Impressions are sampled at 10% and only counted after at least 50% of the card has been continuously visible for 1 second (at most once per page load).
-- **Accessibility:** Full keyboard navigation for carousels (`ArrowLeft`, `ArrowRight`, `Home`, `End`), ≥ 4.5:1 AA contrast across all 7 themes in light and dark modes, and full respect for `prefers-reduced-motion`.
+- **Accessibility:** Full keyboard navigation for carousels (`ArrowLeft`, `ArrowRight`, `Home`, `End`), ≥ 4.5:1 AA contrast across every theme in light and dark modes, and full respect for `prefers-reduced-motion`.

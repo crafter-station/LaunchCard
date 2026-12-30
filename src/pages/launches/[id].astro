@@ -7,7 +7,8 @@ import {
 } from "@/components/editor/launch-editor";
 import { productHuntDay } from "@/features/launches/launch-date";
 import { getLaunch, listLaunches } from "@/features/launches/launches";
-import { cardForLaunch } from "@/features/placements/card-for-launch";
+import { cardsForLaunch } from "@/features/placements/card-for-launch";
+import { cardName } from "@/features/placements/card-name";
 import { listPlacements } from "@/features/placements/placements";
 import { getSettings } from "@/features/settings/settings";
 import PanelLayout from "@/layouts/panel-layout.astro";
@@ -63,6 +64,20 @@ const others = launches
       taglineEn,
     }),
   );
+const productCards = cardsForLaunch(cards, launch?.id ?? null).map(
+  ({ id, style, showBrand, isActive, mode, launchIds }) => ({
+    id,
+    style,
+    showBrand,
+    isActive,
+    name: cardName(
+      mode,
+      launches
+        .filter((item) => launchIds.includes(item.id))
+        .map(({ name }) => name),
+    ),
+  }),
+);
 const { teaserDays, liveHours, recapHours, brandName } = settings;
 ---
 
@@ -71,7 +86,7 @@ const { teaserDays, liveHours, recapHours, brandName } = settings;
     client:load
     {initial}
     {others}
-    card={cardForLaunch(cards, launch?.id ?? null)}
+    cards={productCards}
     settings={{ teaserDays, liveHours, recapHours, brandName }}
     canTranslate={Boolean(GEMINI_API_KEY)}
   />

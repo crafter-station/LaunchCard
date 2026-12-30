@@ -2,7 +2,7 @@ import { afterAll, beforeEach, expect, test } from "bun:test";
 import { DEFAULT_CARD_STYLE, PLACEMENT_KEY_PATTERN } from "@launch-card/core";
 import * as schema from "@/lib/db/schema";
 import { createTestDatabase } from "@/lib/db/testing";
-import { cardForLaunch } from "./card-for-launch";
+import { cardForLaunch, cardsForLaunch } from "./card-for-launch";
 import { cardName } from "./card-name";
 import {
   createPlacementKey,
@@ -99,4 +99,8 @@ test("a product takes the design of its own card before the general one", () => 
   expect(cardForLaunch(cards, "a")?.id).toBe("own");
   expect(cardForLaunch(cards, "b")?.id).toBe("all");
   expect(cardForLaunch(cards.slice(1), "b")).toBeNull();
+  expect(cardsForLaunch(cards, "a").map(({ id }) => id)).toEqual([
+    "own",
+    "all",
+  ]);
 });

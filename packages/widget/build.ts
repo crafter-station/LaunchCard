@@ -1,7 +1,9 @@
 import { mkdir } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
+import { brotliCompressSync } from "node:zlib";
 
-const BUDGET_GZIP_BYTES = 20 * 1024;
+/** Brotli is what browsers download, and its size does not change between Bun versions as gzip does. */
+const BUDGET_BYTES = 18 * 1024;
 
 function minifyCss(css: string): string {
   return css
@@ -51,18 +53,16 @@ if (!result.success) {
 }
 
 const bytes = await Bun.file(outputFile).bytes();
-const gzipped = Bun.gzipSync(bytes, { level: 9 });
-const rawKb = (bytes.byteLength / 1024).toFixed(2);
-const gzipKb = (gzipped.byteLength / 1024).toFixed(2);
-const budgetPct = ((gzipped.byteLength / BUDGET_GZIP_BYTES) * 100).toFixed(1);
+const compressed = brotliCompressSync(bytes).byteLength;
+const budgetPct = ((compressed / BUDGET_BYTES) * 100).toFixed(1);
 
 console.log(
-  `Built public/v1.js: ${bytes.byteLength} B raw (${rawKb} KB) | ${gzipped.byteLength} B gzip (${gzipKb} KB, ${budgetPct}% of 20 KB budget)`,
+  `Built public/v1.js: ${bytes.byteLength} B raw | ${compressed} B brotli (${budgetPct}% of ${BUDGET_BYTES} B budget)`,
 );
 
-if (gzipped.byteLength > BUDGET_GZIP_BYTES) {
+if (compressed > BUDGET_BYTES) {
   console.error(
-    `Budget exceeded: ${gzipped.byteLength} B gzip > ${BUDGET_GZIP_BYTES} B limit.`,
+    `Budget exceeded: ${compressed} B brotli > ${BUDGET_BYTES} B limit.`,
   );
   process.exit(1);
 }

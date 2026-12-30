@@ -34,6 +34,7 @@ import {
   type PreviewLaunch,
   type PreviewSettings,
 } from "./preview-payload";
+import { FORMATS, THEMES } from "./style-options";
 import { toFormData, useBusy, useUnsavedWarning } from "./use-save";
 
 export interface LaunchDraft {
@@ -55,10 +56,15 @@ export interface LaunchDraft {
   priority: string;
 }
 
+interface ProductCard extends LaunchCard {
+  name: string;
+  isActive: boolean;
+}
+
 interface Props {
   initial: LaunchDraft;
   others: PreviewLaunch[];
-  card: LaunchCard | null;
+  cards: ProductCard[];
   settings: PreviewSettings;
   canTranslate: boolean;
 }
@@ -68,7 +74,7 @@ const TAGLINE_MAX = 60;
 export function LaunchEditor({
   initial,
   others,
-  card,
+  cards,
   settings,
   canTranslate,
 }: Props) {
@@ -81,6 +87,7 @@ export function LaunchEditor({
   const [translating, setTranslating] = useState(false);
   const [importing, setImporting] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [card = null, setCard] = useState(cards[0]);
   const translatedFrom = useRef(initial.taglineEs);
   const { busy, run } = useBusy();
 
@@ -669,23 +676,12 @@ export function LaunchEditor({
             payload={payload}
             extra={
               <>
-                <p className="border-t px-1 pt-4 text-muted-foreground text-sm">
-                  {card
-                    ? "Así se ve en su card. "
-                    : "Diseño de muestra: aún no tiene card. "}
-                  {(card || draft.id) && (
-                    <a
-                      href={
-                        card
-                          ? `/placements/${card.id}`
-                          : `/placements/new?product=${draft.id}`
-                      }
-                      className="text-foreground underline underline-offset-4"
-                    >
-                      {card ? "Cambiar diseño" : "Crear su card"}
-                    </a>
-                  )}
-                </p>
+                <ProductCards
+                  productId={draft.id}
+                  cards={cards}
+                  selected={card}
+                  onSelect={setCard}
+                />
                 {!published && (
                   <ul className="grid gap-2 border-t px-1 pt-4 text-sm">
                     {checklist.map(({ label, done }) => (
@@ -711,5 +707,86 @@ export function LaunchEditor({
         )}
       </div>
     </form>
+  );
+}
+
+const labelOf = (choices: { value: string; label: string }[], value: string) =>
+  choices.find((choice) => choice.value === value)?.label ?? value;
+
+function ProductCards({
+  productId,
+  cards,
+  selected,
+  onSelect,
+}: {
+  productId: string | null;
+  cards: ProductCard[];
+  selected: ProductCard | null;
+  onSelect: (card: ProductCard) => void;
+}) {
+  const link = "text-foreground underline underline-offset-4";
+  const create = productId && (
+    <a href={`/placements/new?product=${productId}`} className={link}>
+      {cards.length > 0 ? "Crear otra card" : "Crear su card"}
+    </a>
+  );
+  if (cards.length < 2) {
+    return (
+      <p className="border-t px-1 pt-4 text-muted-foreground text-sm">
+        {selected ? (
+          <>
+            Así se ve en su card.{" "}
+            <a href={`/placements/${selected.id}`} className={link}>
+              Cambiar diseño
+            </a>
+            {create && " · "}
+          </>
+        ) : (
+          "Diseño de muestra: aún no tiene card. "
+        )}
+        {create}
+      </p>
+    );
+  }
+  return (
+    <div className="grid gap-3 border-t px-1 pt-4 text-sm">
+      <div>
+        <h3 className="font-medium">Aparece en {cards.length} cards</h3>
+        <p className="mt-0.5 text-muted-foreground text-xs">
+          Elige una para ver cómo queda ahí.
+        </p>
+      </div>
+      <ul className="grid gap-1.5">
+        {cards.map((card) => (
+          <li
+            key={card.id}
+            className={`flex items-center gap-2 rounded-lg border pr-1.5 ${card === selected ? "border-foreground/50 bg-accent" : ""}`}
+          >
+            <button
+              type="button"
+              aria-pressed={card === selected}
+              onClick={() => onSelect(card)}
+              className="min-w-0 flex-1 rounded-lg px-3 py-2 text-left"
+            >
+              <span className="block truncate font-medium">{card.name}</span>
+              <span className="block truncate text-muted-foreground text-xs">
+                {labelOf(FORMATS, card.style.format)} ·{" "}
+                {labelOf(THEMES, card.style.theme)}
+                {!card.isActive && " · Pausada"}
+              </span>
+            </button>
+            <Button asChild size="sm" variant="ghost">
+              <a
+                href={`/placements/${card.id}`}
+                aria-label={`Editar la card ${card.name}`}
+              >
+                Editar
+              </a>
+            </Button>
+          </li>
+        ))}
+      </ul>
+      {create && <p>{create}</p>}
+    </div>
   );
 }

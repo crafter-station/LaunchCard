@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import { Switch } from "@/components/ui/switch";
+import { agentPrompt } from "@/features/placements/agent-prompt";
 import { cardName } from "@/features/placements/card-name";
 import { readmeCode, widgetCode } from "@/features/placements/embed-code";
 import { ColorPicker } from "./color-picker";
@@ -78,6 +79,13 @@ function Toggle({
   );
 }
 
+function copy(text: string, message: string) {
+  navigator.clipboard.writeText(text).then(
+    () => toast.success(message),
+    () => toast.error("No se pudo copiar. Permite el portapapeles."),
+  );
+}
+
 export function PlacementEditor({
   initial,
   launches,
@@ -141,6 +149,12 @@ export function PlacementEditor({
     style,
   ]);
 
+  const prompt = agentPrompt(
+    target,
+    origin,
+    draft.publicKey ?? "",
+    saved.style.format,
+  );
   const code = draft.publicKey
     ? (target === "readme" ? readmeCode : widgetCode)(origin, draft.publicKey)
     : null;
@@ -230,29 +244,45 @@ export function PlacementEditor({
                 ]}
                 onChange={setTarget}
               />
-              <div className="relative min-w-0">
-                <pre className="overflow-x-auto rounded-lg border bg-background p-4 pt-14 font-mono text-xs leading-relaxed">
+              <div className="min-w-0 overflow-hidden rounded-lg border bg-background">
+                <div className="flex flex-wrap gap-2 border-b p-2.5">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => copy(code, "Código copiado")}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="icon-[lucide--copy] size-3.5"
+                    />
+                    Copiar código
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() =>
+                      copy(prompt, "Prompt copiado: pégalo en tu agente")
+                    }
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="icon-[lucide--bot] size-3.5"
+                    />
+                    AI
+                  </Button>
+                </div>
+                <pre className="overflow-x-auto p-4 font-mono text-xs leading-relaxed">
                   <code>{code}</code>
                 </pre>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  className="absolute top-2.5 right-2.5"
-                  onClick={() =>
-                    navigator.clipboard.writeText(code).then(
-                      () => toast.success("Código copiado"),
-                      () => toast.error("Selecciona el código y cópialo"),
-                    )
-                  }
-                >
-                  <span
-                    aria-hidden="true"
-                    className="icon-[lucide--copy] size-3.5"
-                  />
-                  Copiar
-                </Button>
               </div>
+              <p className="text-muted-foreground text-xs">
+                El prompt le explica a tu agente de código{" "}
+                {target === "readme"
+                  ? "dónde ponerla en el README y qué revisar."
+                  : "dónde ponerla según el formato, cómo adaptarla a tu web y qué revisar."}
+              </p>
             </EditorSection>
           )}
           <EditorSection

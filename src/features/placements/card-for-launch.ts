@@ -12,25 +12,28 @@ interface Card extends LaunchCard {
   launchIds: string[];
 }
 
-/** The card whose design represents a product: one made for it, then one that shows all. */
-export function cardForLaunch(
-  cards: Card[],
+/** Every card that shows a product: the ones made for it, then those that show all. */
+export function cardsForLaunch<T extends Card>(
+  cards: T[],
   launchId: string | null,
-): LaunchCard | null {
+): T[] {
   const rank = (card: Card) =>
     (card.mode === "selected" ? 0 : 1) + (card.isActive ? 0 : 2);
-  const [match] = cards
+  return cards
     .filter(
       ({ mode, launchIds }) =>
         mode === "auto" || (launchId !== null && launchIds.includes(launchId)),
     )
     .sort((a, b) => rank(a) - rank(b));
-  return (
-    (match && {
-      id: match.id,
-      style: match.style,
-      showBrand: match.showBrand,
-    }) ??
-    null
-  );
+}
+
+/** The card whose design represents a product. */
+export function cardForLaunch(
+  cards: Card[],
+  launchId: string | null,
+): LaunchCard | null {
+  const [match] = cardsForLaunch(cards, launchId);
+  return match
+    ? { id: match.id, style: match.style, showBrand: match.showBrand }
+    : null;
 }

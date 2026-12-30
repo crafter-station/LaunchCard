@@ -1,193 +1,120 @@
 import { ditherColors, ditherGlow, ditherLevel } from "./art";
 
 const CELL = 6;
-const SPEED = (108 / 50) * 1.15;
+const COLUMNS = 60;
+const ROWS = 40;
+const FRAME_MS = 50;
+const PHASE_STEP = 0.1242;
 
-/** Luminance per cell from RGBA pixels; light cards highlight shadows, dark ones highlights. */
-export function toLuma(pixels: ArrayLike<number>, light: boolean): number[] {
-  const out: number[] = [];
-  for (let p = 0; p + 3 < pixels.length; p += 4) {
-    const raw =
-      (0.2126 * (pixels[p] ?? 0) +
-        0.7152 * (pixels[p + 1] ?? 0) +
-        0.0722 * (pixels[p + 2] ?? 0)) /
+/** Light of each cell of the cover. Light cards draw the shadows instead. */
+export function toLuma(pixels: ArrayLike<number>, light: boolean) {
+  return Array.from({ length: pixels.length / 4 }, (_, cell) => {
+    const at = cell * 4;
+    const luma =
+      (0.2126 * (pixels[at] ?? 0) +
+        0.7152 * (pixels[at + 1] ?? 0) +
+        0.0722 * (pixels[at + 2] ?? 0)) /
       255;
-    const oriented = light ? 1 - raw : raw;
-    const contrasted = (oriented - 0.03 - 0.5) * 1.15 + 0.5;
-    out.push(Math.max(0, Math.min(1, contrasted)));
-  }
-  return out;
+    const contrasted = ((light ? 1 - luma : luma) - 0.53) * 1.15 + 0.5;
+    return Math.max(0, Math.min(1, contrasted));
+  });
 }
 
-function sampleCover(
-  img: HTMLImageElement,
-  cols: number,
-  rows: number,
-  light: boolean,
-): number[] | null {
-  try {
-    const off = document.createElement("canvas");
-    off.width = cols;
-    off.height = rows;
-    const octx = off.getContext("2d");
-    if (!octx) return null;
-    const nw = img.width;
-    const nh = img.height || 1;
-    const ratio = cols / rows;
-    const sw = nw / nh > ratio ? nh * ratio : nw;
-    const sh = nw / nh > ratio ? nh : nw / ratio;
-    octx.drawImage(img, (nw - sw) / 2, (nh - sh) / 2, sw, sh, 0, 0, cols, rows);
-    const base = toLuma(octx.getImageData(0, 0, cols, rows).data, light);
-    for (let r = 0; r < rows; r += 1) {
-      for (let c = 0; c < cols; c += 1) {
-        const i = r * cols + c;
-        const cur = base[i] ?? 0;
-        const rx = base[r * cols + Math.min(cols - 1, c + 1)] ?? cur;
-        const dy = base[Math.min(rows - 1, r + 1) * cols + c] ?? cur;
-        base[i] = Math.min(1, cur + Math.hypot(rx - cur, dy - cur) * 0.4);
-      }
-    }
-    return base;
-  } catch {
-    return null;
-  }
+function createCanvas(width: number, height: number) {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  return [canvas, canvas.getContext?.("2d")] as const;
 }
 
-export interface DitherCanvasOptions {
+/** The cover cropped to the grid, with its edges lifted so shapes stay readable. */
+function readCover(image: HTMLImageElement, light: boolean) {
+  const { naturalWidth: width, naturalHeight: height } = image;
+  const [, context] = createCanvas(COLUMNS, ROWS);
+  if (!context) return null;
+  const cropWidth = Math.min(width, (height * COLUMNS) / ROWS);
+  const cropHeight = (cropWidth * ROWS) / COLUMNS;
+  context.drawImage(
+    image,
+    (width - cropWidth) / 2,
+    (height - cropHeight) / 2,
+    cropWidth,
+    cropHeight,
+    0,
+    0,
+    COLUMNS,
+    ROWS,
+  );
+  const luma = toLuma(context.getImageData(0, 0, COLUMNS, ROWS).data, light);
+  return luma.map((value, cell) => {
+    const right = (cell + 1) % COLUMNS ? luma[cell + 1] : value;
+    const below = luma[cell + COLUMNS];
+    return Math.min(
+      1,
+      value +
+        Math.hypot((right ?? value) - value, (below ?? value) - value) * 0.4,
+    );
+  });
+}
+
+/** Moving version of the dither art. It turns the cover, if any, into the same cells. */
+export function createDitherCanvas(options: {
   root: HTMLElement;
   accent: string;
   light: boolean;
   coverUrl: string | null;
   signal: AbortSignal;
-}
-
-export function createDitherCanvas({
-  root,
-  accent,
-  light,
-  coverUrl,
-  signal,
-}: DitherCanvasOptions): HTMLCanvasElement | null {
-  if (typeof document === "undefined") return null;
-  const canvas = document.createElement("canvas");
+}): HTMLCanvasElement | null {
+  const { root, accent, light, coverUrl, signal } = options;
+  const [canvas, context] = createCanvas(COLUMNS * CELL, ROWS * CELL);
+  if (!context) return null;
   canvas.className = "lc-dither";
   canvas.setAttribute("aria-hidden", "true");
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return null;
-
-  const w = 360;
-  const h = 240;
-  const cols = w / CELL;
-  const rows = h / CELL;
-  canvas.width = w;
-  canvas.height = h;
-
-  const [bg = "#09090b", gray = "#5c5c63", main = accent] = ditherColors(
-    accent,
-    light,
-  );
-  let coverField: number[] | null = null;
-  let raf = 0;
-  let last = 0;
+  const colors = ditherColors(accent, light);
+  let cover: number[] | null = null;
   let phase = 0;
 
-  const draw = (t: number): void => {
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, w, h);
-    let active = "";
-    for (let r = 0; r < rows; r += 1) {
-      const ny = r / rows;
-      const y = r * CELL;
-      for (let c = 0; c < cols; c += 1) {
-        const nx = c / cols;
-        const luma = coverField
-          ? (coverField[r * cols + c] ?? 0) +
-            Math.sin(
-              Math.hypot((nx - 0.52) * 1.1, (ny - 0.34) * 1.25) * 24 - t,
-            ) *
-              0.1
-          : ditherGlow(nx, ny, t);
-        const level = ditherLevel(luma, c, r);
-        if (!level) continue;
-        const color = level === 2 ? main : gray;
-        if (color !== active) {
-          active = color;
-          ctx.fillStyle = color;
-        }
-        ctx.fillRect(c * CELL, y, CELL, CELL);
+  function draw() {
+    for (let cell = 0; cell < COLUMNS * ROWS; cell += 1) {
+      const column = cell % COLUMNS;
+      const row = (cell - column) / COLUMNS;
+      const x = column / COLUMNS;
+      const y = row / ROWS;
+      const luma = cover
+        ? (cover[cell] ?? 0) +
+          Math.sin(
+            Math.hypot((x - 0.52) * 1.1, (y - 0.34) * 1.25) * 24 - phase,
+          ) *
+            0.1
+        : ditherGlow(x, y, phase);
+      if (context) {
+        context.fillStyle = colors[ditherLevel(luma, column, row)] ?? "";
+        context.fillRect(column * CELL, row * CELL, CELL, CELL);
       }
     }
-  };
+  }
+
+  draw();
+  const timer = setInterval(() => {
+    if (root.dataset.anim !== "ripple" || document.hidden) return;
+    phase += PHASE_STEP;
+    draw();
+  }, FRAME_MS);
+  signal.addEventListener("abort", () => clearInterval(timer), { once: true });
 
   if (coverUrl) {
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.referrerPolicy = "no-referrer";
-    img.addEventListener(
+    const image = new Image();
+    image.crossOrigin = "anonymous";
+    image.referrerPolicy = "no-referrer";
+    image.addEventListener(
       "load",
       () => {
-        if (signal.aborted) return;
-        const sampled = sampleCover(img, cols, rows, light);
-        if (sampled) {
-          coverField = sampled;
-          draw(phase);
-        }
+        cover = readCover(image, light);
+        draw();
       },
       { once: true, signal },
     );
-    img.src = coverUrl;
+    image.src = coverUrl;
   }
-
-  const running = (): boolean =>
-    !signal.aborted && !document.hidden && root.dataset.anim === "ripple";
-
-  const stop = (): void => {
-    if (raf) {
-      cancelAnimationFrame(raf);
-      raf = 0;
-    }
-  };
-
-  const step = (ts: number): void => {
-    raf = 0;
-    if (!running()) return;
-    if (!last || ts - last >= 50) {
-      if (last) phase += ((ts - last) / 1000) * SPEED;
-      last = ts;
-      draw(phase);
-    }
-    raf = requestAnimationFrame(step);
-  };
-
-  const sync = (): void => {
-    if (!running()) {
-      stop();
-      return;
-    }
-    if (!raf && typeof requestAnimationFrame === "function") {
-      last = 0;
-      raf = requestAnimationFrame(step);
-    }
-  };
-
-  draw(0);
-  sync();
-
-  const obs =
-    typeof MutationObserver !== "undefined" ? new MutationObserver(sync) : null;
-  obs?.observe(root, { attributes: true, attributeFilter: ["data-anim"] });
-  document.addEventListener("visibilitychange", sync, {
-    passive: true,
-    signal,
-  });
-  signal.addEventListener(
-    "abort",
-    () => {
-      stop();
-      obs?.disconnect();
-    },
-    { once: true },
-  );
-
   return canvas;
 }
