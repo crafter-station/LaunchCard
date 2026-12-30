@@ -41,6 +41,7 @@ export const launches = pgTable(
   "launches",
   {
     id: uuid().primaryKey().defaultRandom(),
+    externalId: text().unique(),
     slug: text().notNull().unique(),
     name: text().notNull(),
     logoUrl: text(),
@@ -165,6 +166,7 @@ export const settings = pgTable(
     brandUrl: text().notNull().default("https://crafter.run"),
     brandLogoLightUrl: text(),
     brandLogoDarkUrl: text(),
+    launchesSyncedAt: timestamp({ withTimezone: true }),
     updatedAt: timestamp({ withTimezone: true })
       .notNull()
       .defaultNow()

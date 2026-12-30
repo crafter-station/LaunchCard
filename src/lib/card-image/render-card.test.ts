@@ -47,7 +47,7 @@ beforeEach(async () => {
 afterAll(close);
 
 describe("SSRF-safe image fetcher", () => {
-  test("allows only site origin and *.public.blob.vercel-storage.com", () => {
+  test("allows only the site, Vercel Blob and Luma images", () => {
     expect(
       isAllowedCardImageUrl(
         "https://abc123.public.blob.vercel-storage.com/logo.png",
@@ -58,7 +58,14 @@ describe("SSRF-safe image fetcher", () => {
       isAllowedCardImageUrl(`${SITE_ORIGIN}/brand/logo.png`, SITE_ORIGIN),
     ).toBe(true);
 
+    expect(
+      isAllowedCardImageUrl("https://images.lumacdn.com/a.png", SITE_ORIGIN),
+    ).toBe(true);
+
     const blocked = [
+      "http://images.lumacdn.com/a.png",
+      "https://evil.images.lumacdn.com/a.png",
+      "https://images.lumacdn.com.evil.test/a.png",
       "http://169.254.169.254/latest/meta-data/",
       "http://127.0.0.1:4330/secret",
       "http://localhost:4330/secret",

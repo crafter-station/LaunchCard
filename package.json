@@ -16,7 +16,8 @@
     "smoke": "bun scripts/smoke-build.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:seed": "bun scripts/seed-core-team.ts && bun scripts/seed-launches.ts",
+    "db:seed": "bun scripts/seed-core-team.ts",
+    "launches:compare": "bun scripts/compare-launches.ts",
     "test": "bun test"
   },
   "dependencies": {

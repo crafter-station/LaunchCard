@@ -1,3 +1,4 @@
+import { LOCALES, type Locale } from "@launch-card/core";
 import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { isBackgroundUrl } from "@/features/media/backgrounds";
@@ -108,6 +109,35 @@ export function missingForPublish(launch: {
   return missing;
 }
 
+export async function saveTaglines(
+  db: Database,
+  launchId: string,
+  taglines: Record<Locale, string | null>,
+) {
+  for (const [locale, text] of LOCALES.map(
+    (locale) => [locale, taglines[locale]] as const,
+  )) {
+    if (text) {
+      await db
+        .insert(launchTranslations)
+        .values({ launchId, locale, tagline: text })
+        .onConflictDoUpdate({
+          target: [launchTranslations.launchId, launchTranslations.locale],
+          set: { tagline: text },
+        });
+    } else {
+      await db
+        .delete(launchTranslations)
+        .where(
+          and(
+            eq(launchTranslations.launchId, launchId),
+            eq(launchTranslations.locale, locale),
+          ),
+        );
+    }
+  }
+}
+
 export async function saveLaunch(
   db: Database,
   id: string | null,
@@ -150,29 +180,7 @@ export async function saveLaunch(
     launchId = created.id;
   }
 
-  for (const [locale, text] of [
-    ["es", taglineEs],
-    ["en", taglineEn],
-  ] as const) {
-    if (text) {
-      await db
-        .insert(launchTranslations)
-        .values({ launchId, locale, tagline: text })
-        .onConflictDoUpdate({
-          target: [launchTranslations.launchId, launchTranslations.locale],
-          set: { tagline: text },
-        });
-    } else {
-      await db
-        .delete(launchTranslations)
-        .where(
-          and(
-            eq(launchTranslations.launchId, launchId),
-            eq(launchTranslations.locale, locale),
-          ),
-        );
-    }
-  }
+  await saveTaglines(db, launchId, { es: taglineEs, en: taglineEn });
   return launchId;
 }
 

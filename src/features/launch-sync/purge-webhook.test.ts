@@ -26,14 +26,13 @@ async function send(
     timestamp?: string;
     signature?: string | null;
     secret?: string | undefined;
-    fails?: boolean;
   } = {},
 ) {
-  const { body = BODY, timestamp = TIMESTAMP, fails = false } = options;
+  const { body = BODY, timestamp = TIMESTAMP } = options;
   const { signature = sign(body, timestamp) } = options;
   const secret = "secret" in options ? options.secret : SECRET;
   const logged = spyOn(console, "error").mockImplementation(() => {});
-  let purges = 0;
+  let refreshes = 0;
   const response = await handlePurgeRequest({
     request: new Request("https://launchcard.crafter.run/api/internal/purge", {
       method: "POST",
@@ -45,19 +44,18 @@ async function send(
     }),
     secret,
     now: NOW,
-    purge: async () => {
-      purges += 1;
-      if (fails) throw new Error("Cache is down");
+    refresh: () => {
+      refreshes += 1;
     },
   });
   logged.mockRestore();
-  return { status: response.status, purges };
+  return { status: response.status, refreshes };
 }
 
 const seconds = (offset: number) => String(NOW / 1000 + offset);
 
-test("a signed notice purges the cache once", async () => {
-  expect(await send()).toEqual({ status: 204, purges: 1 });
+test("a signed notice refreshes the launches once", async () => {
+  expect(await send()).toEqual({ status: 204, refreshes: 1 });
 });
 
 test("notices are accepted up to five minutes apart", async () => {
@@ -67,7 +65,7 @@ test("notices are accepted up to five minutes apart", async () => {
   for (const offset of [-301, 301]) {
     expect(await send({ timestamp: seconds(offset) })).toEqual({
       status: 401,
-      purges: 0,
+      refreshes: 0,
     });
   }
 });
@@ -81,24 +79,23 @@ test.each([
   ["an empty timestamp", { timestamp: "" }],
   ["a timestamp that is not a number", { timestamp: "1e9" }],
 ])("rejects %s", async (_, options) => {
-  expect(await send(options)).toEqual({ status: 401, purges: 0 });
+  expect(await send(options)).toEqual({ status: 401, refreshes: 0 });
 });
 
 test("rejects bodies it does not understand, even when signed", async () => {
-  expect(await send({ body: "{" })).toEqual({ status: 400, purges: 0 });
+  expect(await send({ body: "{" })).toEqual({ status: 400, refreshes: 0 });
   expect(await send({ body: '{"event":"other"}' })).toEqual({
     status: 400,
-    purges: 0,
+    refreshes: 0,
   });
   expect(await send({ body: " ".repeat(5000) })).toEqual({
     status: 413,
-    purges: 0,
+    refreshes: 0,
   });
 });
 
-test("asks for a retry when the purge fails or the secret is missing", async () => {
-  expect(await send({ fails: true })).toEqual({ status: 503, purges: 1 });
+test("answers 503 while the secret is missing", async () => {
   for (const secret of [undefined, " "]) {
-    expect(await send({ secret })).toEqual({ status: 503, purges: 0 });
+    expect(await send({ secret })).toEqual({ status: 503, refreshes: 0 });
   }
 });

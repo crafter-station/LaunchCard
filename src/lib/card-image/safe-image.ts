@@ -1,3 +1,4 @@
+const LUMA_IMAGE_HOST = "images.lumacdn.com";
 const VERCEL_BLOB_SUFFIX = ".public.blob.vercel-storage.com";
 const MAX_URL_LENGTH = 2048;
 export const MAX_CARD_IMAGE_BYTES = 2 * 1024 * 1024;
@@ -54,7 +55,9 @@ export function isAllowedCardImageUrl(
 
   const host = parsed.hostname.toLowerCase();
   return (
-    host.length > VERCEL_BLOB_SUFFIX.length && host.endsWith(VERCEL_BLOB_SUFFIX)
+    host === LUMA_IMAGE_HOST ||
+    (host.length > VERCEL_BLOB_SUFFIX.length &&
+      host.endsWith(VERCEL_BLOB_SUFFIX))
   );
 }
 

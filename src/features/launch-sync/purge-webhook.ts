@@ -44,14 +44,13 @@ function isLaunchChanged(body: Uint8Array) {
   }
 }
 
-/** api.crafter.run retries on 5xx only, so a failed purge must not look delivered. */
 export async function handlePurgeRequest(options: {
   request: Request;
   secret: string | undefined;
-  purge: () => Promise<void>;
+  refresh: () => void;
   now?: number;
 }): Promise<Response> {
-  const { request, purge, now = Date.now() } = options;
+  const { request, refresh, now = Date.now() } = options;
   const secret = options.secret?.trim();
   if (!secret) {
     console.error("LAUNCHCARD_PURGE_SECRET is not configured");
@@ -71,11 +70,6 @@ export async function handlePurgeRequest(options: {
   if (!isSignedBy(secret, timestamp, body, signature)) return reply(401);
   if (!isLaunchChanged(body)) return reply(400);
 
-  try {
-    await purge();
-  } catch (error) {
-    console.error("Launch cache could not be purged", error);
-    return reply(503);
-  }
+  refresh();
   return reply(204);
 }

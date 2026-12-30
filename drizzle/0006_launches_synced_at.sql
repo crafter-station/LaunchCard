@@ -1,0 +1,1 @@
+ALTER TABLE "settings" ADD COLUMN "launches_synced_at" timestamp with time zone;

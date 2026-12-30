@@ -36,6 +36,20 @@
       "when": 1798578222194,
       "tag": "0004_replace_bauhaus_theme",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798667146220,
+      "tag": "0005_launch_external_id",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798668565502,
+      "tag": "0006_launches_synced_at",
+      "breakpoints": true
     }
   ]
 }
