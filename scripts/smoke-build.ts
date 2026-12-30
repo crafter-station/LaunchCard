@@ -16,6 +16,7 @@ Object.assign(process.env, {
   BETTER_AUTH_URL: "http://localhost",
   GOOGLE_CLIENT_ID: "smoke",
   GOOGLE_CLIENT_SECRET: "smoke",
+  LAUNCHCARD_PURGE_SECRET: "smoke",
 });
 
 // Optional variables must stay optional in production.
@@ -53,6 +54,7 @@ try {
     { path: "/", status: 302, location: "/login" },
     { path: "/team", status: 302, location: "/login" },
     { path: "/_actions/any", method: "POST", status: 401 },
+    { path: "/api/internal/purge", method: "POST", status: 401 },
     { path: "/api/auth/ok", status: 200, type: "application/json" },
     { path: "/api/v1/placements/invalid", status: 404 },
     { path: "/card/invalid.png", status: 404 },

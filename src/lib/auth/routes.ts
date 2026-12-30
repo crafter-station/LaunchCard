@@ -1,4 +1,4 @@
-const PUBLIC_PATHS = new Set(["/login", "/api/health"]);
+const PUBLIC_PATHS = new Set(["/login", "/api/health", "/api/internal/purge"]);
 const PUBLIC_PREFIXES = [
   "/api/auth/",
   "/api/v1/",

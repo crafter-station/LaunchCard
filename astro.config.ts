@@ -83,6 +83,11 @@ export default defineConfig({
         access: "secret",
         optional: true,
       }),
+      LAUNCHCARD_PURGE_SECRET: envField.string({
+        context: "server",
+        access: "secret",
+        optional: true,
+      }),
       GITHUB_CLIENT_ID: envField.string({
         context: "server",
         access: "secret",
