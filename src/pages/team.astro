@@ -8,7 +8,11 @@ import { Input } from "@/components/ui/input";
 import { listMembers } from "@/features/team/members";
 import PanelLayout from "@/layouts/panel-layout.astro";
 import { normalizeEmail } from "@/lib/auth/core-team";
+import { isClerkEnabled } from "@/lib/auth/guard";
 import { db } from "@/lib/db/client";
+
+// With Clerk, members are managed in Signals.
+if (isClerkEnabled) return Astro.redirect("/dashboard");
 
 const members = await listMembers(db);
 const own = normalizeEmail(Astro.locals.member.email);

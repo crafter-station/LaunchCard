@@ -8,6 +8,11 @@ const PUBLIC_PREFIXES = [
   "/probe/",
 ];
 
+/** Entry points of the previous sign-in, closed while Clerk is in charge. */
+export function isLegacyAuthPath(pathname: string) {
+  return pathname === "/logout" || pathname.startsWith("/api/auth/");
+}
+
 export function isPublicPath(pathname: string) {
   return (
     PUBLIC_PATHS.has(pathname) ||

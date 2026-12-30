@@ -3,7 +3,6 @@ import { NextLaunchPreview } from "@/components/editor/next-launch-preview";
 import HowItWorks from "@/components/how-it-works.astro";
 import LaunchRow from "@/components/launch-row.astro";
 import { listTotals } from "@/features/analytics/totals";
-import { productHuntDay } from "@/features/launches/launch-date";
 import { describeLaunch } from "@/features/launches/launch-status";
 import { listLaunches } from "@/features/launches/launches";
 import {
@@ -11,6 +10,7 @@ import {
   launchesOnCard,
 } from "@/features/placements/card-for-launch";
 import { listPlacements } from "@/features/placements/placements";
+import { toPreviewLaunch } from "@/features/placements/preview-launch";
 import { getSettings } from "@/features/settings/settings";
 import PanelLayout from "@/layouts/panel-layout.astro";
 import { db } from "@/lib/db/client";
@@ -121,16 +121,7 @@ const stats = [
             style={nextCard?.style}
             showBrand={nextCard?.showBrand}
             settings={{ teaserDays, liveHours, recapHours, brandName }}
-            launches={previewed
-              .map(({ name, launchAt, accentColor, logoUrl, coverUrl, taglineEs, taglineEn }) => ({
-                name,
-                day: productHuntDay(launchAt),
-                accentColor,
-                logoUrl,
-                coverUrl,
-                taglineEs,
-                taglineEn,
-              }))}
+            launches={previewed.map(toPreviewLaunch)}
           />
         </section>
       )

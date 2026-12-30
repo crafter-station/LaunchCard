@@ -16,12 +16,14 @@ import {
 import { MediaError, storeImage } from "@/features/media/media";
 import { importSite } from "@/features/media/site-import";
 import {
+  deletePlacement,
   PlacementError,
   placementInput,
   savePlacement,
 } from "@/features/placements/placements";
 import { settingsInput, updateSettings } from "@/features/settings/settings";
 import { addMember, memberInput, removeMember } from "@/features/team/members";
+import { isClerkEnabled } from "@/lib/auth/guard";
 import { db } from "@/lib/db/client";
 import { purgeLaunches } from "@/lib/public-cache";
 import { translateTagline } from "@/lib/translate";
@@ -30,6 +32,11 @@ import { httpsUrl } from "@/lib/validation";
 function requireMember({ locals }: ActionAPIContext) {
   if (!locals.member) throw new ActionError({ code: "UNAUTHORIZED" });
   return locals.member.email;
+}
+
+function requireLocalTeam(context: ActionAPIContext) {
+  if (isClerkEnabled) throw new ActionError({ code: "FORBIDDEN" });
+  return requireMember(context);
 }
 
 async function reportConflicts<T>(run: () => Promise<T>) {
@@ -49,14 +56,14 @@ export const server = {
       accept: "form",
       input: memberInput,
       handler: async ({ email }, context) => {
-        await addMember(db, email, requireMember(context));
+        await addMember(db, email, requireLocalTeam(context));
       },
     }),
     remove: defineAction({
       accept: "form",
       input: memberInput,
       handler: async ({ email }, context) => {
-        if (!(await removeMember(db, email, requireMember(context)))) {
+        if (!(await removeMember(db, email, requireLocalTeam(context)))) {
           throw new ActionError({
             code: "CONFLICT",
             message: "No se pudo quitar a ese miembro.",
@@ -156,6 +163,15 @@ export const server = {
     }),
   },
   placements: {
+    remove: defineAction({
+      accept: "form",
+      input: z.object({ id: z.uuid() }),
+      handler: async ({ id }, context) => {
+        requireMember(context);
+        await reportConflicts(() => deletePlacement(db, id));
+        await purgeLaunches(context.cache);
+      },
+    }),
     save: defineAction({
       accept: "form",
       input: placementInput.extend({ id: z.uuid().optional() }),

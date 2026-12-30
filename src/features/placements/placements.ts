@@ -163,3 +163,11 @@ export async function savePlacement(
   }
   return saved.id;
 }
+
+export async function deletePlacement(db: Database, id: string) {
+  const deleted = await db
+    .delete(placements)
+    .where(eq(placements.id, id))
+    .returning({ id: placements.id });
+  if (deleted.length === 0) throw new PlacementError("Esa card ya no existe.");
+}

@@ -42,7 +42,9 @@ const message =
     ? isClerkEnabled
       ? "Tu cuenta de Crafter Station no es parte del Core team."
       : "Tu correo no está en la lista del Core team. Pide a un miembro que te agregue."
-    : "No se pudo iniciar sesión. Revisa que tu cuenta tenga acceso e inténtalo de nuevo.";
+    : isClerkEnabled
+      ? "No pudimos comprobar tu acceso. Inténtalo de nuevo en unos minutos."
+      : "No se pudo iniciar sesión. Revisa que tu cuenta tenga acceso e inténtalo de nuevo.";
 ---
 
 <BaseLayout title="Iniciar sesión">
@@ -71,7 +73,7 @@ const message =
           </p>
         )
       }
-      {isClerkEnabled ? <ClerkSignIn isSignedIn={error !== null} /> : (
+      {isClerkEnabled ? <ClerkSignIn isSignedIn={Astro.locals.isSignedIn ?? false} /> : (
       <form method="post" class="mt-8 grid gap-3">
         {
           providers.map(({ id, label, icon }) => (

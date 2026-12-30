@@ -1,14 +1,33 @@
 ---
-import { FORMATS, THEMES } from "@/components/editor/style-options";
+import { PlacementList } from "@/components/editor/placement-list";
 import HowItWorks from "@/components/how-it-works.astro";
 import { buttonVariants } from "@/components/ui/button";
+import { listLaunches } from "@/features/launches/launches";
+import { launchesOnCard } from "@/features/placements/card-for-launch";
 import { listPlacements } from "@/features/placements/placements";
+import { toPreviewLaunch } from "@/features/placements/preview-launch";
+import { getSettings } from "@/features/settings/settings";
 import PanelLayout from "@/layouts/panel-layout.astro";
 import { db } from "@/lib/db/client";
 
-const placements = await listPlacements(db);
-const labelOf = (choices: { value: string; label: string }[], value: string) =>
-  choices.find((choice) => choice.value === value)?.label;
+const [placements, launches, settings] = await Promise.all([
+  listPlacements(db),
+  listLaunches(db),
+  getSettings(db),
+]);
+const { teaserDays, liveHours, recapHours, brandName } = settings;
+const visibleMs = (liveHours + recapHours) * 3_600_000;
+const current = launches
+  .filter(({ launchAt }) => launchAt.getTime() + visibleMs > Date.now())
+  .map((launch) => ({ ...launch, isPublished: launch.status === "published" }));
+const cards = placements.map((placement) => ({
+  id: placement.id,
+  name: placement.name,
+  style: placement.style,
+  showBrand: placement.showBrand,
+  isActive: placement.isActive,
+  launches: launchesOnCard(placement, current).slice(0, 4).map(toPreviewLaunch),
+}));
 ---
 
 <PanelLayout
@@ -25,25 +44,7 @@ const labelOf = (choices: { value: string; label: string }[], value: string) =>
         Aún no hay cards. Crea la primera para obtener su código.
       </p>
     ) : (
-      <ul class="divide-y rounded-lg border bg-card">
-        {placements.map((placement) => (
-          <li>
-            <a
-              href={`/placements/${placement.id}`}
-              class="flex flex-wrap items-center gap-x-6 gap-y-1 px-5 py-4 text-sm hover:bg-accent"
-            >
-              <span class="min-w-40 font-medium">{placement.name}</span>
-              <span class="text-muted-foreground">
-                {labelOf(FORMATS, placement.style.format)} · tema{" "}
-                {labelOf(THEMES, placement.style.theme)}
-              </span>
-              <span class="ml-auto">
-                {placement.isActive ? "Activo" : "En pausa"}
-              </span>
-            </a>
-          </li>
-        ))}
-      </ul>
+      <PlacementList client:load cards={cards} settings={{ teaserDays, liveHours, recapHours, brandName }} />
     )
   }
 </PanelLayout>

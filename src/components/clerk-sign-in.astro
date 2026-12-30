@@ -1,5 +1,5 @@
 ---
-import { SignIn, SignOutButton } from "@clerk/astro/components";
+import { SignIn } from "@clerk/astro/components";
 import { buttonVariants } from "@/components/ui/button";
 
 interface Props {
@@ -19,10 +19,26 @@ const appearance = {
   },
   elements: {
     rootBox: { width: "100%" },
-    cardBox: { width: "100%", boxShadow: "none", border: "none" },
-    card: { padding: "0", boxShadow: "none", border: "none" },
+    cardBox: {
+      width: "100%",
+      boxShadow: "none",
+      border: "none",
+      overflow: "visible",
+    },
+    card: {
+      padding: "0",
+      boxShadow: "none",
+      border: "none",
+      overflow: "visible",
+    },
     header: { display: "none" },
     footer: { display: "none" },
+    socialButtons: { display: "grid", gridTemplateColumns: "1fr", gap: "12px" },
+    socialButtonsBlockButton: {
+      height: "40px",
+      border: "1px solid #2e2e2e",
+      boxShadow: "none",
+    },
   },
 };
 ---
@@ -33,10 +49,10 @@ const appearance = {
       <a href="/dashboard" class={buttonVariants()}>
         Volver a intentar
       </a>
-      <SignOutButton asChild redirectUrl="/login"><button type="button" class={buttonVariants({ variant: "outline" })}>Usar otra cuenta</button></SignOutButton>
+      <button type="button" data-sign-out class={buttonVariants({ variant: "outline" })}>Usar otra cuenta</button>
     </div>
   ) : (
-    <div class="mt-8">
+    <div class="mt-8 min-h-20">
       <SignIn
         routing="hash"
         forceRedirectUrl="/dashboard"
@@ -45,3 +61,14 @@ const appearance = {
     </div>
   )
 }
+<script>
+  import "@/scripts/clerk";
+</script>
+<style is:global>
+  /* The shared Clerk instance also offers email; this panel only wants OAuth.
+     Later steps, such as a second factor, keep their form. */
+  .cl-signIn-start .cl-form,
+  .cl-signIn-start .cl-dividerRow {
+    display: none;
+  }
+</style>

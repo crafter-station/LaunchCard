@@ -10,6 +10,7 @@ import {
 import { cardName } from "./card-name";
 import {
   createPlacementKey,
+  deletePlacement,
   getPlacement,
   listPlacements,
   placementInput,
@@ -70,6 +71,19 @@ test("stores chosen launches only in selected mode", async () => {
   ]);
   await savePlacement(db, id, placementInput.parse({ ...form, launchIds }));
   expect((await getPlacement(db, id))?.launchIds).toHaveLength(0);
+});
+
+test("deleting a card keeps its products", async () => {
+  const [launch] = await db
+    .insert(schema.launches)
+    .values({ slug: "a", name: "A", launchAt: new Date() })
+    .returning();
+  const input = { ...form, mode: "selected", launchIds: [launch?.id] };
+  const id = await savePlacement(db, null, placementInput.parse(input));
+  await deletePlacement(db, id);
+  expect(await getPlacement(db, id)).toBeNull();
+  expect(await db.query.launches.findMany()).toHaveLength(1);
+  expect(deletePlacement(db, id)).rejects.toThrow("ya no existe");
 });
 
 test.each([

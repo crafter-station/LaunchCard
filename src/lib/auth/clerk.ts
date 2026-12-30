@@ -6,6 +6,7 @@ export const clerkGuard = clerkMiddleware(
   async (auth, context, next) => {
     const { userId, getToken } = auth();
     if (context.url.pathname === "/login") {
+      context.locals.isSignedIn = Boolean(userId);
       // With an error the page explains it, instead of bouncing back and forth.
       return userId && !context.url.searchParams.has("error")
         ? context.redirect("/dashboard")

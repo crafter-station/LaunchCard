@@ -773,7 +773,7 @@
 .lc-root[data-poster][data-format="vertical"] .lc-hero {
   container-type: inline-size;
 }
-@container (max-width: 335px) {
+@container (max-width: 323px) {
   .lc-root[data-poster] .lc-date {
     top: 48px;
   }
