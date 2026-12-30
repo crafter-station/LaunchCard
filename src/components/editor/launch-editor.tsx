@@ -21,17 +21,20 @@ import {
   productHuntLaunchAt,
 } from "@/features/launches/launch-date";
 import { BACKGROUNDS, backgroundUrl } from "@/features/media/backgrounds";
-import type { LaunchCard } from "@/features/placements/card-for-launch";
+import {
+  type LaunchCard,
+  launchesOnCard,
+} from "@/features/placements/card-for-launch";
 import { toSlug } from "@/lib/slug";
 import { ColorPicker } from "./color-picker";
 import { EditorField, EditorSection, Segmented } from "./controls";
 import { DatePicker } from "./date-picker";
 import { ImagePicker } from "./image-picker";
+import type { LaunchChoice } from "./launch-choices";
 import { PreviewPanel } from "./preview-panel";
 import {
   buildPreview,
   launchesAfter,
-  type PreviewLaunch,
   type PreviewSettings,
 } from "./preview-payload";
 import { FORMATS, THEMES } from "./style-options";
@@ -58,12 +61,11 @@ export interface LaunchDraft {
 
 interface ProductCard extends LaunchCard {
   name: string;
-  isActive: boolean;
 }
 
 interface Props {
   initial: LaunchDraft;
-  others: PreviewLaunch[];
+  others: LaunchChoice[];
   cards: ProductCard[];
   settings: PreviewSettings;
   canTranslate: boolean;
@@ -113,7 +115,7 @@ export function LaunchEditor({
                 taglineEs: draft.taglineEs,
                 taglineEn: draft.taglineEn,
               },
-              ...launchesAfter(others, draft.launchDay),
+              ...launchesAfter(launchesOnCard(card, others), draft.launchDay),
             ],
             settings,
             style: card?.style ?? DEFAULT_CARD_STYLE,

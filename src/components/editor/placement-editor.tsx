@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import { Switch } from "@/components/ui/switch";
 import { agentPrompt } from "@/features/placements/agent-prompt";
+import { launchesOnCard } from "@/features/placements/card-for-launch";
 import { cardName } from "@/features/placements/card-name";
 import { readmeCode, widgetCode } from "@/features/placements/embed-code";
 import { ColorPicker } from "./color-picker";
@@ -129,10 +130,15 @@ export function PlacementEditor({
   const { style } = draft;
   const payload = useMemo(() => {
     if (!mounted) return null;
-    const shown =
+    const chosen =
       draft.mode === "selected"
         ? launches.filter(({ id }) => draft.launchIds.includes(id))
         : launches;
+    const visible = launchesOnCard(
+      { mode: draft.mode, launchIds: draft.launchIds },
+      launches,
+    );
+    const shown = visible.length > 0 ? visible : chosen.slice(0, 1);
     return buildPreview({
       launches: shown.length > 0 ? shown.slice(0, 4) : [SAMPLE],
       settings,

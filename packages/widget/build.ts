@@ -1,18 +1,10 @@
 import { mkdir } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { brotliCompressSync } from "node:zlib";
+import { minifyCss } from "./src/minify-css";
 
 /** Brotli is what browsers download, and its size does not change between Bun versions as gzip does. */
 const BUDGET_BYTES = 18 * 1024;
-
-function minifyCss(css: string): string {
-  return css
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/\s+/g, " ")
-    .replace(/\s*([{}:;,>~])\s*/g, "$1")
-    .replace(/;}/g, "}")
-    .trim();
-}
 
 const packageDir = import.meta.dir;
 const repoRoot = resolve(packageDir, "../..");
