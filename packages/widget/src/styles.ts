@@ -1,10 +1,8 @@
 import rawWidgetCss from "./styles.css" with { type: "text" };
 
-const sheetCache = new WeakMap<Document, CSSStyleSheet>();
+export const widgetCss: string = rawWidgetCss;
 
-function getWidgetCss(): string {
-  return rawWidgetCss;
-}
+const sheetCache = new WeakMap<Document, CSSStyleSheet>();
 
 function canUseAdoptedStyleSheets(shadow: ShadowRoot): boolean {
   const win = shadow.ownerDocument.defaultView;
@@ -17,7 +15,6 @@ function canUseAdoptedStyleSheets(shadow: ShadowRoot): boolean {
 }
 
 export function attachStyles(shadow: ShadowRoot): void {
-  const css = getWidgetCss();
   if (canUseAdoptedStyleSheets(shadow)) {
     const doc = shadow.ownerDocument;
     const win = doc.defaultView;
@@ -25,7 +22,7 @@ export function attachStyles(shadow: ShadowRoot): void {
       let sheet = sheetCache.get(doc);
       if (!sheet) {
         sheet = new win.CSSStyleSheet();
-        sheet.replaceSync(css);
+        sheet.replaceSync(widgetCss);
         sheetCache.set(doc, sheet);
       }
       if (!shadow.adoptedStyleSheets.includes(sheet)) {
@@ -38,7 +35,7 @@ export function attachStyles(shadow: ShadowRoot): void {
   if (!shadow.querySelector("style[data-lc]")) {
     const style = shadow.ownerDocument.createElement("style");
     style.setAttribute("data-lc", "");
-    style.textContent = css;
+    style.textContent = widgetCss;
     shadow.appendChild(style);
   }
 }

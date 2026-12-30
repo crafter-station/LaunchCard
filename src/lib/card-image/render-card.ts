@@ -1,20 +1,13 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
+  type CardFormat,
   LOCALES,
   type Locale,
   type PlacementPayload,
   selectCards,
 } from "@launch-card/core";
-import {
-  createArt,
-  createProductHuntLogo,
-  createSeal,
-  MARBLE_IMAGE,
-  resolveAccent,
-  toSvgText,
-} from "@launch-card/widget/art";
-import { formatDayMonth } from "@launch-card/widget/messages";
+import { MARBLE_IMAGE } from "@launch-card/widget/art";
 import { createElement } from "react";
 import { type ImageSource, render } from "takumi-js";
 import { readImage } from "@/features/media/media";
@@ -25,7 +18,8 @@ import {
   isValidPlacementKey,
 } from "@/features/public-api/get-placement-payload";
 import type { Database } from "@/lib/db/client";
-import { LaunchCardImage } from "./launch-card";
+import { cardImageCss, cardMarkup } from "./card-markup";
+import { EmptyCard } from "./empty-card";
 import { type FetchLike, fetchSafeImage } from "./safe-image";
 
 // The Vercel adapter ships these files with the function (see astro.config.ts).
@@ -37,16 +31,31 @@ const CRAFTER_FONTS = [
   key: file,
   name,
   weight,
-  data: () => readFile(join(process.cwd(), "public/fonts", `${file}.woff2`)),
+  data: () => readPublic(`fonts/${file}.woff2`),
 }));
 
-async function readMarble() {
-  const image = await readFile(join(process.cwd(), "public", MARBLE_IMAGE));
-  return `data:image/webp;base64,${image.toString("base64")}`;
-}
+const readPublic = (path: string) =>
+  readFile(join(process.cwd(), "public", path));
 
-export const CARD_IMAGE_WIDTH = 840;
-export const CARD_IMAGE_HEIGHT = 680;
+const SYSTEM_FONTS = [
+  { name: "Geist", file: "geist" },
+  { name: "Geist Mono", file: "geist-mono" },
+].map(({ name, file }) => ({
+  key: file,
+  name,
+  data: () => readPublic(`fonts/${file}.woff2`),
+}));
+
+/** Widths of the card in CSS pixels. The image has twice as many to stay sharp. */
+const CARD_WIDTHS: Record<CardFormat, number> = {
+  vertical: 360,
+  floating: 360,
+  agenda: 400,
+  horizontal: 640,
+  bar: 760,
+};
+const PIXEL_RATIO = 2;
+const BRAND_ICONS = ["/brand/icon-light.svg", "/brand/icon-dark.svg"];
 
 const NO_STORE_HEADERS: Record<string, string> = {
   "Cache-Control": "no-store",
@@ -116,108 +125,85 @@ export async function renderPlacementCardPng(options: {
   const displayPhase =
     active?.phase ?? (selection.next !== null ? "teaser" : null);
 
-  const [logoBytes, coverBytes] =
-    displayLaunch !== null
-      ? await Promise.all([
-          fetchSafeImage(displayLaunch.logoUrl, siteOrigin, { fetchImpl }),
-          payload.style.showCover
-            ? fetchSafeImage(displayLaunch.coverUrl, siteOrigin, { fetchImpl })
-            : Promise.resolve(null),
-        ])
-      : [null, null];
-
   const sources: ImageSource[] = [];
-  let logoSrc: string | null = null;
-  let coverSrc: string | null = null;
+  const load = async (url: string | null) => {
+    const icon = BRAND_ICONS.find((path) => url === `${siteOrigin}${path}`);
+    const data = icon
+      ? await readPublic(icon)
+      : await fetchSafeImage(url, siteOrigin, { fetchImpl });
+    if (url === null || data === null) return null;
+    if (!sources.some(({ src }) => src === url))
+      sources.push({ src: url, data });
+    return url;
+  };
 
-  if (logoBytes !== null) {
-    logoSrc = "launch-logo";
-    sources.push({ src: logoSrc, data: logoBytes });
-  }
-  if (coverBytes !== null) {
-    coverSrc = "launch-cover";
-    sources.push({ src: coverSrc, data: coverBytes });
-  }
-
-  let artSrc: string | null = null;
-  let sealSrc: string | null = null;
+  let markup: string | null = null;
   if (displayLaunch !== null && displayPhase !== null) {
-    const { theme, accentColor } = payload.style;
-    const light = payload.style.colorScheme === "light";
-    const accent = resolveAccent(
-      theme,
-      accentColor ?? displayLaunch.accentColor,
-      light,
+    const { style, brand } = payload;
+    const drawn =
+      style.format === "agenda" ? effectivePayload.launches : [displayLaunch];
+    // Images that cannot be loaded are removed so the card draws its fallback.
+    const loaded = new Map(
+      await Promise.all(
+        drawn.map(async (launch) => {
+          const [logoUrl, coverUrl] = await Promise.all([
+            load(launch.logoUrl),
+            style.showCover ? load(launch.coverUrl) : null,
+          ]);
+          return [launch.id, { ...launch, logoUrl, coverUrl }] as const;
+        }),
+      ),
     );
-    const encoder = new TextEncoder();
-    const { day, month } = formatDayMonth(locale, displayLaunch.launchAt);
-    for (const [src, color] of [
-      ["ph-badge", "#ff6154"],
-      ["ph-cta", accent],
-    ] as const) {
-      sources.push({
-        src,
-        data: encoder.encode(toSvgText(createProductHuntLogo(color))),
-      });
+    if (brand) {
+      await Promise.all([load(brand.logoLightUrl), load(brand.logoDarkUrl)]);
     }
-    artSrc = "launch-art";
-    sealSrc = "launch-seal";
-    sources.push(
-      {
-        src: artSrc,
-        data: encoder.encode(
-          toSvgText(
-            createArt({
-              theme,
-              accent,
-              seed: displayLaunch.slug,
-              phase: displayPhase,
-              light,
-              ...(theme === "marble" && { image: await readMarble() }),
-            }),
-          ),
+    markup = cardMarkup({
+      payload: {
+        ...effectivePayload,
+        launches: effectivePayload.launches.map(
+          (launch) => loaded.get(launch.id) ?? launch,
         ),
       },
-      {
-        src: sealSrc,
-        data: encoder.encode(
-          toSvgText(
-            displayPhase === "live"
-              ? createSeal(accent, "LIVE", "")
-              : createSeal(accent, day, month),
-          ),
-        ),
+      resolved: {
+        launch: loaded.get(displayLaunch.id) ?? displayLaunch,
+        phase: displayPhase,
       },
-    );
+      locale,
+      now: nowMs,
+      allowLocalhostHttp: siteOrigin.startsWith("http://localhost"),
+    });
+    if (markup !== null && style.theme === "marble") {
+      const marble = await readPublic(MARBLE_IMAGE);
+      markup = markup.replaceAll(
+        new URL(MARBLE_IMAGE, displayLaunch.href).href,
+        `data:image/webp;base64,${marble.toString("base64")}`,
+      );
+    }
   }
-
-  const element = createElement(LaunchCardImage, {
-    launch: displayLaunch,
-    phase: displayPhase,
-    style: payload.style,
-    brand: payload.brand,
-    locale,
-    nowMs,
-    logoSrc,
-    coverSrc,
-    artSrc,
-    sealSrc,
-  });
 
   // Disable Takumi's own network fetching and emoji CDN lookups so every
   // external asset goes exclusively through fetchSafeImage.
-  const png = await render(element, {
-    width: CARD_IMAGE_WIDTH,
-    height: CARD_IMAGE_HEIGHT,
-    format: "png",
-    emoji: false,
-    ...(payload.style.theme === "crafter" && { fonts: CRAFTER_FONTS }),
-    images: {
-      sources,
-      allowUrl: () => false,
-      throwOnError: false,
+  const png = await render(
+    markup ??
+      createElement(EmptyCard, {
+        style: payload.style,
+        brand: payload.brand,
+        locale,
+      }),
+    {
+      width: CARD_WIDTHS[payload.style.format] * PIXEL_RATIO,
+      devicePixelRatio: PIXEL_RATIO,
+      format: "png",
+      emoji: false,
+      ...(markup !== null && { css: cardImageCss }),
+      fonts: payload.style.theme === "crafter" ? CRAFTER_FONTS : SYSTEM_FONTS,
+      images: {
+        sources,
+        allowUrl: () => false,
+        throwOnError: false,
+      },
     },
-  });
+  );
 
   return new Uint8Array(png);
 }
@@ -317,8 +303,8 @@ export async function handleCardImageRequest(options: {
   }
 
   setCache?.({
-    maxAge: 300,
-    swr: 600,
+    maxAge: 60,
+    swr: 60,
     tags: ["launches", `placement:${key}`],
   });
 

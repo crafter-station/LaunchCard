@@ -197,7 +197,7 @@ describe("GET /card/:key.png", () => {
     expect(badKeyRes.status).toBe(404);
   });
 
-  test("renders PNG with 5 min cache, skips disallowed image hosts, and supports allowed Blob images", async () => {
+  test("renders PNG with 1 min cache, skips disallowed image hosts, and supports allowed Blob images", async () => {
     await db.insert(placements).values({
       publicKey: KEY_CARD,
       name: "README",
@@ -269,7 +269,7 @@ describe("GET /card/:key.png", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toBe("image/png");
     expect(cacheCalls).toEqual([
-      { maxAge: 300, swr: 600, tags: ["launches", `placement:${KEY_CARD}`] },
+      { maxAge: 60, swr: 60, tags: ["launches", `placement:${KEY_CARD}`] },
     ]);
     // Disallowed evil.example logo must NEVER be fetched; only allowed Blob cover is fetched.
     expect(fetchedUrls).toEqual([

@@ -76,7 +76,7 @@ Cambia solo lo necesario. Dime qué archivos tocaste, dónde quedó la card y po
 `;
 }
 
-function readmePrompt(origin: string, key: string) {
+function readmePrompt(origin: string, key: string, format: CardFormat) {
   return `# Tarea: agrega la Launch Card de Crafter Station al README
 
 Es una imagen que anuncia los próximos lanzamientos de Crafter Station en Product Hunt. Se actualiza sola, así que se pega una sola vez.
@@ -84,7 +84,7 @@ Es una imagen que anuncia los próximos lanzamientos de Crafter Station en Produ
 Código exacto:
 
 \`\`\`html
-${readmeCode(origin, key)}
+${readmeCode(origin, key, format)}
 \`\`\`
 
 ## Dónde va
@@ -94,7 +94,7 @@ ${readmeCode(origin, key)}
 
 ## Reglas
 - Usa la dirección tal cual: no descargues la imagen ni la subas al repositorio, porque dejaría de actualizarse.
-- Conserva el enlace y el texto alternativo. El ancho puede bajar de 480 si el README usa imágenes más pequeñas.
+- Conserva el enlace y el texto alternativo. El ancho puede bajar si el README usa imágenes más pequeñas.
 - Si hay README en varios idiomas, agrega \`?lang=es\` o \`?lang=en\` al final de la dirección de la imagen.
 - No cambies nada más del README.
 
@@ -110,6 +110,6 @@ export function agentPrompt(
   format: CardFormat,
 ) {
   return target === "readme"
-    ? readmePrompt(origin, key)
+    ? readmePrompt(origin, key, format)
     : webPrompt(origin, key, format);
 }

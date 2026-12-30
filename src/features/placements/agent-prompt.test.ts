@@ -22,6 +22,6 @@ test("only inline cards ask for a container", () => {
 
 test("the README prompt uses the image and never the script", () => {
   const prompt = agentPrompt("readme", origin, key, "vertical");
-  expect(prompt).toContain(readmeCode(origin, key));
+  expect(prompt).toContain(readmeCode(origin, key, "vertical"));
   expect(prompt).not.toContain("<script");
 });

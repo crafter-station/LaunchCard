@@ -47,7 +47,11 @@ export default defineConfig({
       "./public/fonts/crafter-sans-500.woff2",
       "./public/fonts/crafter-sans-text-400.woff2",
       "./public/fonts/crafter-sans-text-600.woff2",
+      "./public/fonts/geist.woff2",
+      "./public/fonts/geist-mono.woff2",
       "./public/art/marble.webp",
+      "./public/brand/icon-dark.svg",
+      "./public/brand/icon-light.svg",
     ],
     // Workspace code is already bundled; copying its symlink fails on Windows.
     excludeFiles: [

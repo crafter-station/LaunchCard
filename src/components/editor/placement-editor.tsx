@@ -162,7 +162,9 @@ export function PlacementEditor({
     saved.style.format,
   );
   const code = draft.publicKey
-    ? (target === "readme" ? readmeCode : widgetCode)(origin, draft.publicKey)
+    ? target === "readme"
+      ? readmeCode(origin, draft.publicKey, saved.style.format)
+      : widgetCode(origin, draft.publicKey)
     : null;
   const title = cardName(
     saved.mode,

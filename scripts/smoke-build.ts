@@ -27,9 +27,19 @@ delete process.env.GEMINI_API_KEY;
 const directory = await mkdtemp(join(tmpdir(), "launch-card-smoke-"));
 const failures: string[] = [];
 
-for (const file of ["500", "text-400", "text-600"]) {
-  const path = `public/fonts/crafter-sans-${file}.woff2`;
-  if (!(await Bun.file(`${source}/${path}`).exists())) failures.push(path);
+for (const path of [
+  "fonts/crafter-sans-500.woff2",
+  "fonts/crafter-sans-text-400.woff2",
+  "fonts/crafter-sans-text-600.woff2",
+  "fonts/geist.woff2",
+  "fonts/geist-mono.woff2",
+  "brand/icon-dark.svg",
+  "brand/icon-light.svg",
+  "art/marble.webp",
+]) {
+  if (!(await Bun.file(`${source}/public/${path}`).exists())) {
+    failures.push(path);
+  }
 }
 
 try {
