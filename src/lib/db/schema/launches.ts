@@ -46,6 +46,8 @@ export const launches = pgTable(
     name: text().notNull(),
     logoUrl: text(),
     coverUrl: text(),
+    /** Chosen in this panel. It wins over the cover from Signals, and a sync never changes it. */
+    customCoverUrl: text(),
     accentColor: text(),
     websiteUrl: text(),
     teaserUrl: text(),

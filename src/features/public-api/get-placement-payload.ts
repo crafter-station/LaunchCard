@@ -253,7 +253,7 @@ export async function getPlacementPayload(
           l.slug,
           l.name,
           l.logo_url,
-          l.cover_url,
+          coalesce(l.custom_cover_url, l.cover_url) as cover_url,
           l.accent_color,
           l.priority,
           round(extract(epoch from l.launch_at) * 1000)::bigint as launch_at,

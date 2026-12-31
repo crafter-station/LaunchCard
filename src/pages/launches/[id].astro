@@ -1,6 +1,6 @@
 ---
 import { z } from "zod";
-import { LaunchPreview } from "@/components/editor/launch-preview";
+import { LaunchDesigner } from "@/components/editor/launch-designer";
 import StatusPill from "@/components/status-pill.astro";
 import { buttonVariants } from "@/components/ui/button";
 import { signalsLaunchUrl } from "@/features/launch-sync/signals-links";
@@ -100,7 +100,16 @@ const facts = [
       Editar en Signals
     </a>
   </header>
-  <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+  <LaunchDesigner
+    client:load
+    productId={launch.id}
+    launch={toPreviewLaunch(launch)}
+    {others}
+    cards={productCards}
+    settings={{ teaserDays, liveHours, recapHours, brandName }}
+    customCover={launch.customCoverUrl}
+    signalsCover={launch.coverUrl}
+  >
     <section class="rounded-xl border bg-card">
       <p class="border-b px-5 py-4 text-muted-foreground text-sm">
         Estos datos vienen de Signals. Los cambios que hagas allí llegan solos.
@@ -134,13 +143,5 @@ const facts = [
         }
       </dl>
     </section>
-    <LaunchPreview
-      client:load
-      productId={launch.id}
-      launch={toPreviewLaunch(launch)}
-      {others}
-      cards={productCards}
-      settings={{ teaserDays, liveHours, recapHours, brandName }}
-    />
-  </div>
+  </LaunchDesigner>
 </PanelLayout>

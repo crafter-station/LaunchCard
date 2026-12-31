@@ -8,15 +8,19 @@ export function toPreviewLaunch({
   accentColor,
   logoUrl,
   coverUrl,
+  customCoverUrl,
   taglineEs,
   taglineEn,
-}: Omit<PreviewLaunch, "day"> & { launchAt: Date }): PreviewLaunch {
+}: Omit<PreviewLaunch, "day"> & {
+  launchAt: Date;
+  customCoverUrl: string | null;
+}): PreviewLaunch {
   return {
     name,
     day: productHuntDay(launchAt),
     accentColor,
     logoUrl,
-    coverUrl,
+    coverUrl: customCoverUrl ?? coverUrl,
     taglineEs,
     taglineEn,
   };

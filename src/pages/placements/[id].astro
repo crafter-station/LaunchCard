@@ -8,6 +8,7 @@ import {
 import { productHuntDay } from "@/features/launches/launch-date";
 import { listLaunches } from "@/features/launches/launches";
 import { getPlacement } from "@/features/placements/placements";
+import { toPreviewLaunch } from "@/features/placements/preview-launch";
 import { getSettings } from "@/features/settings/settings";
 import PanelLayout from "@/layouts/panel-layout.astro";
 import { db } from "@/lib/db/client";
@@ -39,29 +40,11 @@ const initial: PlacementDraft = {
 };
 const today = productHuntDay(new Date());
 const upcoming = launches
-  .map(
-    ({
-      id,
-      name,
-      status,
-      launchAt,
-      accentColor,
-      logoUrl,
-      coverUrl,
-      taglineEs,
-      taglineEn,
-    }) => ({
-      id,
-      name,
-      isPublished: status === "published",
-      day: productHuntDay(launchAt),
-      accentColor,
-      logoUrl,
-      coverUrl,
-      taglineEs,
-      taglineEn,
-    }),
-  )
+  .map((launch) => ({
+    ...toPreviewLaunch(launch),
+    id: launch.id,
+    isPublished: launch.status === "published",
+  }))
   .filter(({ id, day }) => day >= today || initial.launchIds.includes(id));
 const { teaserDays, liveHours, recapHours, brandName } = settings;
 ---

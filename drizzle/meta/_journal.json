@@ -57,6 +57,13 @@
       "when": 1798673823212,
       "tag": "0007_drop_old_sign_in",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798679799372,
+      "tag": "0008_custom_cover",
+      "breakpoints": true
     }
   ]
 }

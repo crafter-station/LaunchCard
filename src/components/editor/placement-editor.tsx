@@ -449,6 +449,18 @@ export function PlacementEditor({
                   checked={style.showCover}
                   onChange={(showCover) => restyle({ showCover })}
                 />
+                {style.showCover && (
+                  <p className="-mt-2 text-muted-foreground text-xs">
+                    Elige otra imagen o sube la tuya en cada{" "}
+                    <a
+                      href="/launches"
+                      className="text-foreground underline underline-offset-4"
+                    >
+                      producto
+                    </a>
+                    .
+                  </p>
+                )}
                 <Toggle
                   id="showCountdown"
                   label="Cuenta regresiva"
