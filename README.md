@@ -15,7 +15,7 @@
 
 ## Launching soon
 
-<a href="https://launchcard.crafter.run/go/02qpH1cEWZSkjtVz?phase=teaser"><img src="https://launchcard.crafter.run/card/02qpH1cEWZSkjtVz.png?phase=teaser&lang=en" width="360" alt="Next Crafter Station launch on Product Hunt" /></a>
+<a href="https://launchcard.crafter.run/go/02qpH1cEWZSkjtVz?phase=teaser"><img src="https://launchcard.crafter.run/card/02qpH1cEWZSkjtVz.png?phase=teaser&lang=en" width="300" alt="Next Crafter Station launch on Product Hunt" /></a>
 
 <sub>This card updates itself. It shows the product being announced, or the latest launch until the next announcement starts.</sub>
 
