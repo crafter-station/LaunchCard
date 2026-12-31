@@ -5,7 +5,7 @@ import {
   type PlacementPayload,
   type RotationMode,
 } from "./contract";
-import { selectCards } from "./select-cards";
+import { announcedFirst, selectCards } from "./select-cards";
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
@@ -322,4 +322,25 @@ describe("selectCards", () => {
       expect(steps).toBeLessThan(250);
     }
   });
+});
+
+test("announcedFirst covers the days between a launch and the next teaser", () => {
+  const start = Date.UTC(2027, 0, 3, 8, 1);
+  const payload = makePayload([
+    makeLaunch({ slug: "petdex", launchAt: start }),
+    makeLaunch({
+      slug: "muelle",
+      launchAt: start + 7 * DAY_MS,
+      teaserAt: start + 2 * DAY_MS,
+    }),
+  ]);
+  const at = (now: number) => {
+    const { current, next } = selectCards(announcedFirst(payload, now), now);
+    return [current[0]?.launch.slug, current[0]?.phase, next?.slug];
+  };
+  expect(at(start - DAY_MS)).toEqual(["petdex", "teaser", "muelle"]);
+  expect(at(start + HOUR_MS)).toEqual(["petdex", "live", "muelle"]);
+  expect(at(start + 2 * DAY_MS - 1)).toEqual(["petdex", "recap", "muelle"]);
+  expect(at(start + 2 * DAY_MS)).toEqual(["muelle", "teaser", undefined]);
+  expect(at(start - 9 * DAY_MS)).toEqual([undefined, undefined, undefined]);
 });

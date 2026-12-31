@@ -15,9 +15,68 @@
 
 <a href="https://launchcard.crafter.run/go/02qpH1cEWZSkjtVz?phase=teaser"><img src="https://launchcard.crafter.run/card/02qpH1cEWZSkjtVz.png?phase=teaser&lang=en" width="360" alt="Next Crafter Station launch on Product Hunt" /></a>
 
-<sub>This card updates itself and only shows products that are being announced. Once a product launches, the next one takes its place.</sub>
+<sub>This card updates itself. It shows the product being announced, or the latest launch until the next announcement starts.</sub>
 
 </div>
+
+## Themes
+
+The launch being announced, in each of the eleven themes.
+
+<table align="center">
+  <tr>
+    <td align="center" valign="top">
+      <a href="https://launchcard.crafter.run/go/02qpH1cEWZSkjtVz?phase=teaser"><img src="https://launchcard.crafter.run/card/02qpH1cEWZSkjtVz.png?phase=teaser&lang=en&theme=crafter" width="280" alt="Crafter theme" /></a>
+      <br /><sub><b>Crafter</b></sub>
+    </td>
+    <td align="center" valign="top">
+      <a href="https://launchcard.crafter.run/go/02qpH1cEWZSkjtVz?phase=teaser"><img src="https://launchcard.crafter.run/card/02qpH1cEWZSkjtVz.png?phase=teaser&lang=en&theme=grain" width="280" alt="Grain theme" /></a>
+      <br /><sub><b>Grain</b></sub>
+    </td>
+    <td align="center" valign="top">
+      <a href="https://launchcard.crafter.run/go/02qpH1cEWZSkjtVz?phase=teaser"><img src="https://launchcard.crafter.run/card/02qpH1cEWZSkjtVz.png?phase=teaser&lang=en&theme=halftone" width="280" alt="Halftone theme" /></a>
+      <br /><sub><b>Halftone</b></sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top">
+      <a href="https://launchcard.crafter.run/go/02qpH1cEWZSkjtVz?phase=teaser"><img src="https://launchcard.crafter.run/card/02qpH1cEWZSkjtVz.png?phase=teaser&lang=en&theme=mono" width="280" alt="Mono theme" /></a>
+      <br /><sub><b>Mono</b></sub>
+    </td>
+    <td align="center" valign="top">
+      <a href="https://launchcard.crafter.run/go/02qpH1cEWZSkjtVz?phase=teaser"><img src="https://launchcard.crafter.run/card/02qpH1cEWZSkjtVz.png?phase=teaser&lang=en&theme=bitmap" width="280" alt="Bitmap theme" /></a>
+      <br /><sub><b>Bitmap</b></sub>
+    </td>
+    <td align="center" valign="top">
+      <a href="https://launchcard.crafter.run/go/02qpH1cEWZSkjtVz?phase=teaser"><img src="https://launchcard.crafter.run/card/02qpH1cEWZSkjtVz.png?phase=teaser&lang=en&theme=dither" width="280" alt="Dither theme" /></a>
+      <br /><sub><b>Dither</b></sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top">
+      <a href="https://launchcard.crafter.run/go/02qpH1cEWZSkjtVz?phase=teaser"><img src="https://launchcard.crafter.run/card/02qpH1cEWZSkjtVz.png?phase=teaser&lang=en&theme=marble" width="280" alt="Marble theme" /></a>
+      <br /><sub><b>Marble</b></sub>
+    </td>
+    <td align="center" valign="top">
+      <a href="https://launchcard.crafter.run/go/02qpH1cEWZSkjtVz?phase=teaser"><img src="https://launchcard.crafter.run/card/02qpH1cEWZSkjtVz.png?phase=teaser&lang=en&theme=liftoff" width="280" alt="Liftoff theme" /></a>
+      <br /><sub><b>Liftoff</b></sub>
+    </td>
+    <td align="center" valign="top">
+      <a href="https://launchcard.crafter.run/go/02qpH1cEWZSkjtVz?phase=teaser"><img src="https://launchcard.crafter.run/card/02qpH1cEWZSkjtVz.png?phase=teaser&lang=en&theme=holo" width="280" alt="Holo theme" /></a>
+      <br /><sub><b>Holo</b></sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top">
+      <a href="https://launchcard.crafter.run/go/02qpH1cEWZSkjtVz?phase=teaser"><img src="https://launchcard.crafter.run/card/02qpH1cEWZSkjtVz.png?phase=teaser&lang=en&theme=pixel" width="280" alt="Pixel theme" /></a>
+      <br /><sub><b>Pixel</b></sub>
+    </td>
+    <td align="center" valign="top">
+      <a href="https://launchcard.crafter.run/go/02qpH1cEWZSkjtVz?phase=teaser"><img src="https://launchcard.crafter.run/card/02qpH1cEWZSkjtVz.png?phase=teaser&lang=en&theme=andes" width="280" alt="Andes theme" /></a>
+      <br /><sub><b>Andes</b></sub>
+    </td>
+  </tr>
+</table>
 
 ## Why
 
@@ -52,7 +111,7 @@ Ask the Core team for a placement key, then pick one option.
 </a>
 ```
 
-Add `?phase=teaser` to both addresses to show only products that have not launched yet, as this README does. Add `lang=es` or `lang=en` to the image to force its language.
+Add `?phase=teaser` to both addresses to put the product being announced ahead of any that already launched, as this README does. Add `lang=es` or `lang=en` to the image to force its language.
 
 ### Desktop and native apps
 

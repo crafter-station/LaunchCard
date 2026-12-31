@@ -16,17 +16,27 @@ function getPhase(launch: LaunchPayload, now: number): LaunchPhase | null {
   return null;
 }
 
-/** Keeps only the launches being announced: not live yet, but already in their teaser window. */
-export function onlyAnnounced(
+/**
+ * Puts the launches being announced ahead of any already launched. Without one,
+ * the latest launch stays until its recap ends, and a scheduled launch never shows alone.
+ */
+export function announcedFirst(
   payload: PlacementPayload,
   now: number,
 ): PlacementPayload {
-  return {
-    ...payload,
-    launches: payload.launches.filter(
-      (launch) => getPhase(launch, now) === "teaser",
-    ),
-  };
+  const { launches } = payload;
+  const hasPhase = (...phases: LaunchPhase[]) =>
+    launches.some((launch) => {
+      const phase = getPhase(launch, now);
+      return phase !== null && phases.includes(phase);
+    });
+  if (hasPhase("teaser")) {
+    return {
+      ...payload,
+      launches: launches.filter(({ launchAt }) => launchAt > now),
+    };
+  }
+  return hasPhase("live", "recap") ? payload : { ...payload, launches: [] };
 }
 
 function compare(a: LaunchPayload, b: LaunchPayload, nextFirst = false) {

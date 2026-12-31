@@ -149,7 +149,7 @@ The image shows the current launch, or the next one when none is active. Without
 | Query | Applies to | Effect |
 | --- | --- | --- |
 | `lang=es` or `lang=en` | Image | Forces the language. |
-| `phase=teaser` | Image and link | Shows only products being announced, never one that is already live or launched. Add it to both addresses so the link opens the product in the image. |
+| `phase=teaser` | Image and link | Puts the product being announced ahead of any that is live or launched. Without one, the latest launch stays until its recap ends. Add it to both addresses so the link opens the product in the image. |
 
 Note: GitHub proxies README images through Camo with its own cache TTL, so schedule updates may take a few minutes to refresh on GitHub.
 

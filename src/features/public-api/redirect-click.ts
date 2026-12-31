@@ -1,7 +1,7 @@
 import {
+  announcedFirst,
   DEFAULT_CARD_STYLE,
   type LaunchPayload,
-  onlyAnnounced,
   type PlacementPayload,
   selectCards,
 } from "@launch-card/core";
@@ -119,7 +119,7 @@ export async function resolveRedirectTarget(
   key: string,
   slug: string | null,
   now: Date = new Date(),
-  onlyTeaser = false,
+  teaserFirst = false,
 ): Promise<RedirectResolution | null> {
   if (!isValidPlacementKey(key)) {
     return null;
@@ -237,7 +237,7 @@ export async function resolveRedirectTarget(
 
     // Same choice as the image, so the link always opens what it shows.
     const { current, next } = selectCards(
-      onlyTeaser ? onlyAnnounced(payload, nowMs) : payload,
+      teaserFirst ? announcedFirst(payload, nowMs) : payload,
       nowMs,
     );
     const shown = current[0]?.launch ?? next;
@@ -274,7 +274,7 @@ export async function resolveRedirectTarget(
 export async function handleGoRequest(options: {
   db: Database;
   path: string | undefined;
-  onlyTeaser?: boolean;
+  teaserFirst?: boolean;
   headers: Headers;
   method?: string;
   now?: Date;
@@ -290,7 +290,7 @@ export async function handleGoRequest(options: {
   const {
     db,
     path,
-    onlyTeaser = false,
+    teaserFirst = false,
     headers,
     method = "GET",
     now = new Date(),
@@ -314,7 +314,7 @@ export async function handleGoRequest(options: {
       parsed.key,
       parsed.slug,
       now,
-      onlyTeaser,
+      teaserFirst,
     );
   } catch (error) {
     logError("Failed to resolve redirect target", error);

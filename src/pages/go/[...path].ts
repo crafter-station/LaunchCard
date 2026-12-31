@@ -7,7 +7,7 @@ export const GET: APIRoute = async ({ params, request, url }) => {
   return handleGoRequest({
     db,
     path: params.path,
-    onlyTeaser: url.searchParams.get("phase") === "teaser",
+    teaserFirst: url.searchParams.get("phase") === "teaser",
     headers: request.headers,
     method: request.method,
     schedule: (promise) => waitUntil(promise),

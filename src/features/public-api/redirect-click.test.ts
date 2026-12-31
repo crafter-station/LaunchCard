@@ -184,7 +184,7 @@ describe("GET /go/:key/:launch?", () => {
     );
   });
 
-  test("opens what the image shows: the next launch, only teasers, or the brand", async () => {
+  test("opens what the image shows: the next launch, the announced one first, or the brand", async () => {
     await db.insert(placements).values({
       publicKey: KEY_PETDEX,
       name: "Petdex",
@@ -192,11 +192,11 @@ describe("GET /go/:key/:launch?", () => {
       style: DEFAULT_CARD_STYLE,
     });
     const launchAt = new Date(Date.UTC(2027, 1, 6, 8, 1));
-    const go = async (now: Date, onlyTeaser = false) => {
+    const go = async (now: Date, teaserFirst = false) => {
       const response = await handleGoRequest({
         db,
         path: KEY_PETDEX,
-        onlyTeaser,
+        teaserFirst,
         headers: new Headers({ "user-agent": BROWSER_UA }),
         now,
       });
@@ -227,6 +227,9 @@ describe("GET /go/:key/:launch?", () => {
     const live = new Date(launchAt.getTime() + HOUR_MS);
     expect(await go(live)).toBe("distilled.dev");
     expect(await go(live, true)).toBe("openhero.art");
+
+    await db.delete(launches).where(eq(launches.slug, "openhero"));
+    expect(await go(live, true)).toBe("distilled.dev");
   });
 
   test("still redirects bots and prefetch requests but does not count them", async () => {

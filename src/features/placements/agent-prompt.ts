@@ -96,7 +96,7 @@ ${readmeCode(origin, key, format)}
 - Usa la dirección tal cual: no descargues la imagen ni la subas al repositorio, porque dejaría de actualizarse.
 - Conserva el enlace y el texto alternativo. El ancho puede bajar si el README usa imágenes más pequeñas.
 - Si hay README en varios idiomas, agrega \`?lang=es\` o \`?lang=en\` al final de la dirección de la imagen.
-- Para mostrar solo productos que aún no se lanzan, agrega \`phase=teaser\` a las dos direcciones, la del enlace y la de la imagen. Hazlo solo si te lo pido.
+- Para que un producto en anuncio aparezca antes que uno ya lanzado, agrega \`phase=teaser\` a las dos direcciones, la del enlace y la de la imagen. Hazlo solo si te lo pido.
 - No cambies nada más del README.
 
 ## Al terminar

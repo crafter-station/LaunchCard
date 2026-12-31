@@ -1,16 +1,19 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
+  announcedFirst,
+  CARD_THEMES,
   type CardFormat,
+  type CardTheme,
   LOCALES,
   type Locale,
-  onlyAnnounced,
   type PlacementPayload,
   selectCards,
 } from "@launch-card/core";
 import { MARBLE_IMAGE } from "@launch-card/widget/art";
 import { createElement } from "react";
 import { type ImageSource, render } from "takumi-js";
+import { z } from "zod";
 import { readImage } from "@/features/media/media";
 import { MEDIA_PATH } from "@/features/media/media-path";
 import {
@@ -68,36 +71,38 @@ const PNG_HEADERS: Record<string, string> = {
   "X-Content-Type-Options": "nosniff",
 };
 
-export function parseCardQuery(
-  searchParams: URLSearchParams,
-): { lang: Locale | null; onlyTeaser: boolean } | null {
-  let lang: Locale | null = null;
-  let seenLang = false;
-  let onlyTeaser = false;
+const cardQuery = z.strictObject({
+  lang: z.enum(LOCALES).optional(),
+  phase: z.literal("teaser").optional(),
+  theme: z.enum(CARD_THEMES).optional(),
+});
 
-  for (const [key, value] of searchParams.entries()) {
-    if (key === "phase" && value === "teaser" && !onlyTeaser) {
-      onlyTeaser = true;
-      continue;
-    }
-    if (key !== "lang" || seenLang) {
-      return null;
-    }
-    if (!(LOCALES as readonly string[]).includes(value)) {
-      return null;
-    }
-    lang = value as Locale;
-    seenLang = true;
-  }
+export function parseCardQuery(searchParams: URLSearchParams) {
+  const entries = [...searchParams];
+  const values = Object.fromEntries(entries);
+  // A repeated parameter is ambiguous and would only multiply the cached copies.
+  if (Object.keys(values).length !== entries.length) return null;
+  return cardQuery.safeParse(values).data ?? null;
+}
 
-  return { lang, onlyTeaser };
+/** Shows a theme with its own art, whatever the card has configured. */
+function withTheme(payload: PlacementPayload, theme: CardTheme) {
+  return {
+    ...payload,
+    style: {
+      ...payload.style,
+      theme,
+      format: "vertical" as const,
+      showCover: false,
+    },
+  };
 }
 
 function resolveCardLocale(
-  requested: Locale | null,
+  requested: Locale | undefined,
   payloadLocale: PlacementPayload["locale"],
 ): Locale {
-  if (requested !== null) {
+  if (requested !== undefined) {
     return requested;
   }
   if (payloadLocale !== "auto") {
@@ -293,10 +298,10 @@ export async function handleCardImageRequest(options: {
 
   let pngBytes: Uint8Array;
   try {
+    if (parsedQuery.phase) payload = announcedFirst(payload, now.getTime());
+    if (parsedQuery.theme) payload = withTheme(payload, parsedQuery.theme);
     pngBytes = await renderPlacementCardPng({
-      payload: parsedQuery.onlyTeaser
-        ? onlyAnnounced(payload, now.getTime())
-        : payload,
+      payload,
       siteOrigin,
       locale,
       now,
