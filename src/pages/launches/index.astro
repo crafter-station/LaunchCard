@@ -1,5 +1,4 @@
 ---
-import HowItWorks from "@/components/how-it-works.astro";
 import LaunchRow from "@/components/launch-row.astro";
 import { buttonVariants } from "@/components/ui/button";
 import { fetchSignalsDrafts } from "@/features/launch-sync/signals-drafts";
@@ -36,10 +35,9 @@ const months = Map.groupBy(launches, ({ launchAt }) =>
     <span aria-hidden="true" class="icon-[lucide--external-link] size-4"></span>
     Crear en Signals
   </a>
-  <HowItWorks current={1} />
   {
     launches.length === 0 && (
-      <p class="rounded-xl border border-dashed p-12 text-center text-muted-foreground text-sm">
+      <p class="rounded-xl border border-dashed p-8 text-center text-muted-foreground text-sm">
         Aún no hay productos publicados en Signals.
       </p>
     )
@@ -96,7 +94,7 @@ const months = Map.groupBy(launches, ({ launchAt }) =>
   }
   {
     sessionToken && !drafts && (
-      <p role="status" class="rounded-xl border border-dashed p-6 text-center text-muted-foreground text-sm">
+      <p role="status" class="rounded-xl border border-dashed p-8 text-center text-muted-foreground text-sm">
         No se pudieron leer los borradores de Signals. Recarga la página para intentarlo de nuevo.
       </p>
     )

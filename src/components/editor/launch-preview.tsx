@@ -85,7 +85,7 @@ function ProductCards({
   const link = "text-foreground underline underline-offset-4";
   const create = (
     <a href={`/placements/new?product=${productId}`} className={link}>
-      {cards.length > 0 ? "Crear otra card" : "Crear su card"}
+      {cards.length > 0 ? "crear otra card" : "Crear su card"}
     </a>
   );
   if (cards.length < 2) {
@@ -97,7 +97,7 @@ function ProductCards({
             <a href={`/placements/${selected.id}`} className={link}>
               Cambiar diseño
             </a>
-            {" · "}
+            {" o "}
           </>
         ) : (
           "Diseño de muestra: aún no tiene card. "
@@ -128,9 +128,9 @@ function ProductCards({
             >
               <span className="block truncate font-medium">{card.name}</span>
               <span className="block truncate text-muted-foreground text-xs">
-                {labelOf(FORMATS, card.style.format)} ·{" "}
+                {labelOf(FORMATS, card.style.format)} con tema{" "}
                 {labelOf(THEMES, card.style.theme)}
-                {!card.isActive && " · Pausada"}
+                {!card.isActive && ", en pausa"}
               </span>
             </button>
             <Button asChild size="sm" variant="ghost">
@@ -144,7 +144,7 @@ function ProductCards({
           </li>
         ))}
       </ul>
-      <p>{create}</p>
+      <p className="first-letter:uppercase">{create}</p>
     </div>
   );
 }

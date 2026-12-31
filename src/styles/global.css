@@ -57,6 +57,7 @@
 
 @layer base {
   * {
+    scrollbar-width: thin;
     @apply border-border outline-ring/50;
   }
 

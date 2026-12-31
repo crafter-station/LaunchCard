@@ -1,6 +1,5 @@
 import { actions } from "astro:actions";
 import { type ComponentProps, type ReactNode, useMemo, useState } from "react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import { EditorSection } from "./controls";
@@ -21,6 +20,7 @@ export function LaunchDesigner({
 }) {
   const [saved, setSaved] = useState(customCover);
   const [cover, setCover] = useState(customCover);
+  const [justSaved, setJustSaved] = useState(false);
   const { busy, run } = useBusy();
   const dirty = cover !== saved;
   useUnsavedWarning(dirty);
@@ -35,14 +35,13 @@ export function LaunchDesigner({
         toFormData({ id: preview.productId, coverUrl: cover }),
       );
       setSaved(cover);
-      toast.success("Portada guardada");
+      setJustSaved(true);
     });
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
       <div className="grid gap-6">
         <EditorSection
-          icon="icon-[lucide--image]"
           title="Portada"
           description="El fondo de este producto en las cards que muestran su imagen."
         >
@@ -52,6 +51,9 @@ export function LaunchDesigner({
             onChange={setCover}
           />
           <div className="flex items-center justify-end gap-2 border-t pt-4">
+            <span className="mr-2 text-muted-foreground text-sm" role="status">
+              {justSaved && !dirty && !busy && "Guardado"}
+            </span>
             {dirty && (
               <Button
                 type="button"

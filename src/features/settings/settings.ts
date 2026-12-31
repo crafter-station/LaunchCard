@@ -7,7 +7,6 @@ import { httpsUrl } from "@/lib/validation";
 
 export const settingsInput = z.object({
   isPaused: z.boolean(),
-  teaserDays: z.number().int().min(0).max(60),
   liveHours: z.number().int().min(1).max(72),
   recapHours: z.number().int().min(0).max(720),
   rotationMode: z.enum(ROTATION_MODES),

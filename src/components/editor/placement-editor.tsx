@@ -184,7 +184,6 @@ export function PlacementEditor({
           if (error) throw error;
           if (draft.id) {
             setSaved(draft);
-            toast.success("Cambios guardados");
           } else {
             setSaved(draft);
             window.location.assign(`/placements/${data.id}`);
@@ -193,7 +192,7 @@ export function PlacementEditor({
       }}
     >
       <Toaster position="bottom-center" />
-      <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
+      <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
           <a
             href="/placements"
@@ -211,13 +210,17 @@ export function PlacementEditor({
         </div>
         <div className="flex items-center gap-4">
           <span className="text-muted-foreground text-sm" role="status">
-            {busy ? "Guardando…" : dirty ? "Cambios sin guardar" : ""}
+            {busy
+              ? "Guardando…"
+              : dirty
+                ? "Cambios sin guardar"
+                : saved !== initial && "Guardado"}
           </span>
           <Button
             type="submit"
             disabled={busy || missingLaunch || (draft.id !== null && !dirty)}
           >
-            {draft.id ? "Guardar" : "Guardar y obtener código"}
+            {draft.id ? "Guardar card" : "Guardar y obtener código"}
           </Button>
         </div>
       </header>
@@ -226,7 +229,6 @@ export function PlacementEditor({
         <div className="grid min-w-0 gap-6">
           {code && (
             <EditorSection
-              icon="icon-[lucide--code]"
               title="Código para compartir"
               description="Pásalo al equipo: cada quien lo pega donde quiera. Los cambios de esta card se actualizan solos."
             >
@@ -271,9 +273,9 @@ export function PlacementEditor({
                   >
                     <span
                       aria-hidden="true"
-                      className="icon-[lucide--bot] size-3.5"
+                      className="icon-[lucide--copy] size-3.5"
                     />
-                    AI
+                    Copiar prompt
                   </Button>
                 </div>
                 <pre className="overflow-x-auto p-4 font-mono text-xs leading-relaxed">
@@ -289,8 +291,7 @@ export function PlacementEditor({
             </EditorSection>
           )}
           <EditorSection
-            icon="icon-[lucide--rocket]"
-            title="1. Elige qué productos anuncia"
+            title="Productos"
             description="Llegan de Signals cuando se publican."
           >
             <Segmented
@@ -322,11 +323,7 @@ export function PlacementEditor({
             </p>
           </EditorSection>
 
-          <EditorSection
-            icon="icon-[lucide--palette]"
-            title="2. Elige el diseño"
-            description="Mira el resultado a la derecha mientras pruebas."
-          >
+          <EditorSection title="Diseño">
             <EditorField label="Formato" hint={FORMAT_HINTS[style.format]}>
               <Segmented
                 label="Formato"

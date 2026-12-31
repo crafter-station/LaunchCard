@@ -29,10 +29,7 @@ export function PreviewPanel({
       aria-label="Vista previa"
       className="grid content-start gap-3 rounded-xl border bg-card p-4 lg:sticky lg:top-6"
     >
-      <h2 className="flex items-center gap-2 px-1 font-semibold text-sm">
-        <span aria-hidden="true" className="icon-[lucide--eye] size-4" />
-        Vista previa
-      </h2>
+      <h2 className="px-1 font-semibold text-sm">Vista previa</h2>
       <CardPreview payload={payload} phase={phase} locale={locale} />
       <Segmented
         label="Momento"

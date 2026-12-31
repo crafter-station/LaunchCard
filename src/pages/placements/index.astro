@@ -1,6 +1,5 @@
 ---
 import { PlacementList } from "@/components/editor/placement-list";
-import HowItWorks from "@/components/how-it-works.astro";
 import { buttonVariants } from "@/components/ui/button";
 import { listLaunches } from "@/features/launches/launches";
 import { launchesOnCard } from "@/features/placements/card-for-launch";
@@ -37,10 +36,9 @@ const cards = placements.map((placement) => ({
   <a slot="actions" href="/placements/new" class={buttonVariants()}>
     Nueva card
   </a>
-  <HowItWorks current={2} />
   {
     placements.length === 0 ? (
-      <p class="rounded-lg border border-dashed p-8 text-center text-muted-foreground text-sm">
+      <p class="rounded-xl border border-dashed p-8 text-center text-muted-foreground text-sm">
         Aún no hay cards. Crea la primera para obtener su código.
       </p>
     ) : (

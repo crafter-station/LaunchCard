@@ -2,32 +2,21 @@ import { cn } from "cn";
 import type { ReactNode } from "react";
 
 export function EditorSection({
-  icon,
   title,
   description,
   children,
 }: {
-  icon: string;
   title: string;
   description?: string;
   children: ReactNode;
 }) {
   return (
     <section className="rounded-xl border bg-card p-6">
-      <div className="mb-6 flex items-start gap-3">
-        <span className="grid size-9 shrink-0 place-items-center rounded-lg border bg-secondary">
-          <span aria-hidden="true" className={cn(icon, "size-4")} />
-        </span>
-        <div>
-          <h2 className="font-semibold">{title}</h2>
-          {description && (
-            <p className="mt-0.5 text-muted-foreground text-sm">
-              {description}
-            </p>
-          )}
-        </div>
-      </div>
-      <div className="grid gap-6">{children}</div>
+      <h2 className="font-semibold">{title}</h2>
+      {description && (
+        <p className="mt-1 text-muted-foreground text-sm">{description}</p>
+      )}
+      <div className="mt-5 grid gap-6">{children}</div>
     </section>
   );
 }

@@ -52,11 +52,11 @@ export function PlacementList({
       const { error } = await actions.placements.remove(toFormData({ id }));
       if (error) throw error;
       window.location.reload();
-    });
+    }, "No se eliminó la card. Inténtalo de nuevo.");
 
   return (
     <>
-      <ul className="divide-y overflow-hidden rounded-lg border bg-card">
+      <ul className="divide-y overflow-hidden rounded-xl border bg-card">
         {cards.map(({ id, name, style, isActive }) => (
           <li
             key={id}
@@ -79,16 +79,18 @@ export function PlacementList({
                 });
               }}
               onBlur={closePreview}
-              className="flex min-w-0 flex-1 flex-wrap items-center gap-x-6 gap-y-1 px-5 py-4 text-sm focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2"
+              className="grid min-w-0 flex-1 grid-cols-2 items-center gap-x-6 gap-y-1 px-5 py-4 text-sm sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_5rem] focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2"
             >
-              <span className="min-w-40 font-medium">{name}</span>
+              <span className="truncate font-medium max-sm:col-span-2">
+                {name}
+              </span>
               <span className="text-muted-foreground">
-                {labelOf(FORMATS, style.format)} · tema{" "}
-                {labelOf(THEMES, style.theme)}
+                {labelOf(FORMATS, style.format)}
               </span>
-              <span className="ml-auto">
-                {isActive ? "Activo" : "En pausa"}
+              <span className="text-muted-foreground">
+                Tema {labelOf(THEMES, style.theme)}
               </span>
+              {!isActive && <span className="sm:text-right">En pausa</span>}
             </a>
             <AlertDialog>
               <AlertDialogTrigger asChild>
@@ -122,7 +124,7 @@ export function PlacementList({
                     variant="destructive"
                     onClick={() => remove(id)}
                   >
-                    Sí, eliminar
+                    Eliminar card
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>

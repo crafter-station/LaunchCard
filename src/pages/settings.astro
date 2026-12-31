@@ -21,10 +21,7 @@ const settings = await getSettings(db);
     data-action="settings.update"
     class="grid gap-6"
   >
-    <FormSection title="Tiempos" description="Cuánto se ve cada producto en las cards. Un producto puede tener sus propios tiempos.">
-      <Field label="Anuncio previo (días)" name="teaserDays">
-        <Input id="teaserDays" name="teaserDays" type="number" min={0} max={60} required defaultValue={settings.teaserDays} />
-      </Field>
+    <FormSection title="Tiempos" description="Cuánto se ve cada producto desde que se lanza. Los días de anuncio previo se cambian en Signals.">
       <Field label="En vivo (horas)" name="liveHours">
         <Input id="liveHours" name="liveHours" type="number" min={1} max={72} required defaultValue={settings.liveHours} />
       </Field>
@@ -50,7 +47,7 @@ const settings = await getSettings(db);
       <CheckboxField label="Pausar todo" name="isPaused" checked={settings.isPaused} />
     </FormSection>
     <div class="flex items-center gap-4">
-      <button type="submit" class={buttonVariants()}>Guardar</button>
+      <button type="submit" class={buttonVariants()}>Guardar ajustes</button>
       <FormFeedback />
     </div>
   </form>

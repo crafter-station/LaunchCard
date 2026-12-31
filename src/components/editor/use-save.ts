@@ -18,13 +18,15 @@ export function toFormData(values: Record<string, unknown>) {
   return form;
 }
 
-export function describeError(error: Error) {
+const NOT_SAVED = "No se guardó. Tus cambios siguen aquí; inténtalo de nuevo.";
+
+export function describeError(error: Error, fallback = NOT_SAVED) {
   if (isInputError(error)) {
     return Object.values(error.fields).flat().join(" ");
   }
   return "code" in error && error.code === "CONFLICT"
     ? error.message
-    : "No se pudo guardar. Inténtalo de nuevo.";
+    : fallback;
 }
 
 export function useUnsavedWarning(dirty: boolean) {
@@ -38,13 +40,13 @@ export function useUnsavedWarning(dirty: boolean) {
 
 export function useBusy() {
   const [busy, setBusy] = useState(false);
-  async function run(task: () => Promise<void>) {
+  async function run(task: () => Promise<void>, failure = NOT_SAVED) {
     setBusy(true);
     try {
       await task();
     } catch (error) {
       toast.error(
-        error instanceof Error ? describeError(error) : "Algo salió mal.",
+        error instanceof Error ? describeError(error, failure) : failure,
       );
     } finally {
       setBusy(false);

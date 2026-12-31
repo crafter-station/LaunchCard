@@ -49,16 +49,16 @@ const signOutClass =
       </a>
       <nav
         aria-label="Principal"
-        class="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-1 lg:flex-col lg:overflow-visible"
+        class="flex overflow-x-auto px-3 pb-3 sm:gap-1 lg:flex-1 lg:flex-col lg:overflow-visible"
       >
         {
           links.map(({ href, label, icon }) => (
             <a
               {href}
               aria-current={pathname.startsWith(href) ? "page" : undefined}
-              class="flex h-9 shrink-0 items-center gap-3 rounded-md px-3 text-muted-foreground text-sm transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-[current]:bg-accent aria-[current]:text-foreground"
+              class="flex h-9 shrink-0 items-center gap-3 rounded-md px-2.5 sm:px-3 text-muted-foreground text-sm transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-[current]:bg-accent aria-[current]:text-foreground"
             >
-              <span class:list={[icon, "size-4"]} aria-hidden="true" />
+              <span class:list={[icon, "size-4 max-sm:hidden"]} aria-hidden="true" />
               {label}
             </a>
           ))

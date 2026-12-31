@@ -48,14 +48,21 @@ const relative =
     <span class="block truncate text-muted-foreground">
       {note ?? tagline ?? "Falta la frase corta"}
     </span>
+    <span class="block text-muted-foreground text-xs sm:hidden">
+      {launchAt ? formatLima(launchAt) : "Sin fecha"}
+    </span>
   </span>
   <span class="hidden text-right sm:block">
     {launchAt ? <time class="block" datetime={launchAt.toISOString()}>{formatLima(launchAt)}</time> : "Sin fecha"}
     <span class="block text-muted-foreground text-xs">{relative}</span>
   </span>
-  <StatusPill {status} />
+  <span class="flex shrink-0 justify-end sm:w-32">
+    {status === "Programado"
+      ? <span class="hidden text-muted-foreground text-xs sm:inline">{status}</span>
+      : <StatusPill {status} />}
+  </span>
   <span
     aria-hidden="true"
-    class:list={[isExternal ? "icon-[lucide--external-link]" : "icon-[lucide--chevron-right]", "size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5"]}
+    class:list={[isExternal ? "icon-[lucide--external-link]" : "icon-[lucide--chevron-right]", "size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"]}
   ></span>
 </a>

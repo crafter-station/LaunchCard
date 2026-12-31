@@ -20,7 +20,7 @@ function describeError(error: Error) {
   }
   return "code" in error && error.code === "CONFLICT"
     ? error.message
-    : "No se pudo guardar. Inténtalo de nuevo.";
+    : "No se guardó. Tus cambios siguen aquí; inténtalo de nuevo.";
 }
 
 document.addEventListener("submit", async (event) => {
@@ -55,7 +55,10 @@ document.addEventListener("submit", async (event) => {
       location.reload();
     }
   } catch {
-    report("No hay conexión. Inténtalo de nuevo.", true);
+    report(
+      "No se guardó porque no hay conexión. Tus cambios siguen aquí.",
+      true,
+    );
   } finally {
     if (button) button.disabled = false;
   }

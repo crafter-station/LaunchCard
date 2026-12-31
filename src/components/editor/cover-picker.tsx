@@ -72,7 +72,7 @@ export function CoverPicker({
         toFormData({ file }),
       );
       onChange(url);
-    });
+    }, "No se subió la imagen. Inténtalo de nuevo.");
   }
 
   return (
