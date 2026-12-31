@@ -49,13 +49,13 @@ interface Props {
 }
 
 const SAMPLE: PreviewLaunch = {
-  name: "Distilled",
+  name: "Tu producto",
   day: "",
   accentColor: null,
   logoUrl: null,
   coverUrl: null,
-  taglineEs: "Resume textos largos en segundos",
-  taglineEn: "Summarize long texts in seconds",
+  taglineEs: "Aquí va la frase corta del lanzamiento",
+  taglineEn: "Your launch tagline goes here",
 };
 
 function Toggle({

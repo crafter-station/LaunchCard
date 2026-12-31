@@ -1,6 +1,6 @@
 # Embedding Launch Card
 
-Launch Card lets you add a single snippet to your website, README, or desktop app to automatically showcase active and upcoming Crafter Station Product Hunt launches. Once installed, you never need to edit your site again—the Core team manages schedules, copy, formats, and themes centrally.
+Launch Card lets you add a single snippet to your website, README, or desktop app to automatically showcase active and upcoming Crafter Station Product Hunt launches. Once installed, you never need to edit your site again—products and schedules come from Crafter Signals, and the Core team manages formats and themes in the Launch Card panel.
 
 ---
 
@@ -133,11 +133,18 @@ Use the static PNG endpoint wrapped in the `/go/` redirect link. PNG is used ins
 <a href="https://launchcard.crafter.run/go/YOUR_PLACEMENT_KEY">
   <img
     src="https://launchcard.crafter.run/card/YOUR_PLACEMENT_KEY.png?lang=en"
-    width="420"
+    width="360"
     alt="Upcoming launch by Crafter Station"
   />
 </a>
 ```
+
+The image shows the current launch, or the next one when none is active. Without launches, it shows a neutral card and the link opens crafter.run.
+
+| Query | Applies to | Effect |
+| --- | --- | --- |
+| `lang=es` or `lang=en` | Image | Forces the language. |
+| `phase=teaser` | Image and link | Shows only products being announced, never one that is already live or launched. Add it to both addresses so the link opens the product in the image. |
 
 Note: GitHub proxies README images through Camo with its own cache TTL, so schedule updates may take a few minutes to refresh on GitHub.
 
@@ -165,7 +172,7 @@ If your website enforces a strict `Content-Security-Policy` header, add the foll
 | --- | --- | --- |
 | `script-src` | `https://launchcard.crafter.run` | Loads `/v1.js` as a cross-origin ES module (`Access-Control-Allow-Origin: *`). |
 | `connect-src` | `https://launchcard.crafter.run` | Fetches `/api/v1/placements/:key` and sends sampled impressions to `/api/v1/events`. |
-| `img-src` | `https://launchcard.crafter.run` | Loads brand icons, product logos, covers and backgrounds. |
+| `img-src` | `https://launchcard.crafter.run` `https://images.lumacdn.com` `https://*.public.blob.vercel-storage.com` | Loads brand icons, product logos and covers. Covers usually come from Luma, and images uploaded to Signals from Vercel Blob. |
 | `font-src` | `https://launchcard.crafter.run` | Only for the Crafter theme. If blocked, the card uses system fonts. |
 
 ### Example CSP Header
@@ -175,7 +182,7 @@ Content-Security-Policy:
   default-src 'self';
   script-src 'self' https://launchcard.crafter.run;
   connect-src 'self' https://launchcard.crafter.run;
-  img-src 'self' https://launchcard.crafter.run;
+  img-src 'self' https://launchcard.crafter.run https://images.lumacdn.com https://*.public.blob.vercel-storage.com;
   font-src 'self' https://launchcard.crafter.run;
   style-src 'self';
 ```

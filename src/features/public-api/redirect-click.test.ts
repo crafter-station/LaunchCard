@@ -184,6 +184,51 @@ describe("GET /go/:key/:launch?", () => {
     );
   });
 
+  test("opens what the image shows: the next launch, only teasers, or the brand", async () => {
+    await db.insert(placements).values({
+      publicKey: KEY_PETDEX,
+      name: "Petdex",
+      kind: "readme",
+      style: DEFAULT_CARD_STYLE,
+    });
+    const launchAt = new Date(Date.UTC(2027, 1, 6, 8, 1));
+    const go = async (now: Date, onlyTeaser = false) => {
+      const response = await handleGoRequest({
+        db,
+        path: KEY_PETDEX,
+        onlyTeaser,
+        headers: new Headers({ "user-agent": BROWSER_UA }),
+        now,
+      });
+      return new URL(response.headers.get("Location") ?? "").hostname;
+    };
+    expect(await go(launchAt)).toBe("crafter.run");
+
+    await db.insert(launches).values([
+      {
+        slug: "distilled",
+        name: "Distilled",
+        websiteUrl: "https://distilled.dev",
+        launchAt,
+        status: "published",
+      },
+      {
+        slug: "openhero",
+        name: "openhero",
+        websiteUrl: "https://openhero.art",
+        launchAt: new Date(launchAt.getTime() + 24 * HOUR_MS),
+        status: "published",
+      },
+    ]);
+    const monthBefore = new Date(launchAt.getTime() - 30 * 24 * HOUR_MS);
+    expect(await go(monthBefore)).toBe("distilled.dev");
+    expect(await go(monthBefore, true)).toBe("crafter.run");
+
+    const live = new Date(launchAt.getTime() + HOUR_MS);
+    expect(await go(live)).toBe("distilled.dev");
+    expect(await go(live, true)).toBe("openhero.art");
+  });
+
   test("still redirects bots and prefetch requests but does not count them", async () => {
     const db = await setupDb();
     const launchAt = new Date(Date.UTC(2027, 1, 6, 8, 1));

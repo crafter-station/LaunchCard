@@ -1,6 +1,7 @@
 import {
   DEFAULT_CARD_STYLE,
   type LaunchPayload,
+  onlyAnnounced,
   type PlacementPayload,
   selectCards,
 } from "@launch-card/core";
@@ -45,8 +46,8 @@ export type BackgroundTaskScheduler = (promise: Promise<unknown>) => void;
 export interface RedirectResolution {
   placementId: string;
   placementKind: string;
-  launchId: string;
-  launchSlug: string;
+  /** Null when the link leads to the brand because there is nothing to announce. */
+  launchId: string | null;
   destination: string;
 }
 
@@ -118,6 +119,7 @@ export async function resolveRedirectTarget(
   key: string,
   slug: string | null,
   now: Date = new Date(),
+  onlyTeaser = false,
 ): Promise<RedirectResolution | null> {
   if (!isValidPlacementKey(key)) {
     return null;
@@ -171,6 +173,7 @@ export async function resolveRedirectTarget(
       recapHours: settings.recapHours,
       rotationMode: settings.rotationMode,
       rotationSeconds: settings.rotationSeconds,
+      brandUrl: settings.brandUrl,
       launches: launchesJson,
     })
     .from(placements)
@@ -184,10 +187,6 @@ export async function resolveRedirectTarget(
   }
 
   const rawLaunches = Array.isArray(row.launches) ? row.launches : [];
-  if (rawLaunches.length === 0) {
-    return null;
-  }
-
   let selectedRaw: RawRedirectLaunch | undefined;
   if (slug !== null) {
     selectedRaw = rawLaunches[0];
@@ -236,9 +235,23 @@ export async function resolveRedirectTarget(
       launches: payloadLaunches,
     };
 
-    const selection = selectCards(payload, nowMs);
-    const currentId = selection.current[0]?.launch.id;
-    selectedRaw = currentId !== undefined ? byId.get(currentId) : undefined;
+    // Same choice as the image, so the link always opens what it shows.
+    const { current, next } = selectCards(
+      onlyTeaser ? onlyAnnounced(payload, nowMs) : payload,
+      nowMs,
+    );
+    const shown = current[0]?.launch ?? next;
+    if (!shown) {
+      const destination = sanitizePublicUrl(row.brandUrl);
+      if (destination === null) return null;
+      return {
+        placementId: row.placementId,
+        placementKind: row.kind,
+        launchId: null,
+        destination,
+      };
+    }
+    selectedRaw = byId.get(shown.id);
   }
 
   if (selectedRaw === undefined) {
@@ -254,7 +267,6 @@ export async function resolveRedirectTarget(
     placementId: row.placementId,
     placementKind: row.kind,
     launchId: selectedRaw.id,
-    launchSlug: selectedRaw.slug,
     destination,
   };
 }
@@ -262,6 +274,7 @@ export async function resolveRedirectTarget(
 export async function handleGoRequest(options: {
   db: Database;
   path: string | undefined;
+  onlyTeaser?: boolean;
   headers: Headers;
   method?: string;
   now?: Date;
@@ -277,6 +290,7 @@ export async function handleGoRequest(options: {
   const {
     db,
     path,
+    onlyTeaser = false,
     headers,
     method = "GET",
     now = new Date(),
@@ -295,7 +309,13 @@ export async function handleGoRequest(options: {
 
   let resolution: RedirectResolution | null;
   try {
-    resolution = await resolveRedirectTarget(db, parsed.key, parsed.slug, now);
+    resolution = await resolveRedirectTarget(
+      db,
+      parsed.key,
+      parsed.slug,
+      now,
+      onlyTeaser,
+    );
   } catch (error) {
     logError("Failed to resolve redirect target", error);
     return new Response("Service unavailable", {
@@ -311,20 +331,19 @@ export async function handleGoRequest(options: {
     });
   }
 
+  const { launchId } = resolution;
   const shouldCount =
+    launchId !== null &&
     method === "GET" &&
     !isKnownBot(headers.get("user-agent")) &&
     !isPrefetchRequest(headers);
 
   if (shouldCount) {
-    const task = countClick(
-      db,
-      resolution.placementId,
-      resolution.launchId,
-      now,
-    ).catch((error) => {
-      logError("Failed to record click metric", error);
-    });
+    const task = countClick(db, resolution.placementId, launchId, now).catch(
+      (error) => {
+        logError("Failed to record click metric", error);
+      },
+    );
     if (schedule !== undefined) {
       schedule(task);
     } else {

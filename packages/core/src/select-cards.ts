@@ -16,6 +16,19 @@ function getPhase(launch: LaunchPayload, now: number): LaunchPhase | null {
   return null;
 }
 
+/** Keeps only the launches being announced: not live yet, but already in their teaser window. */
+export function onlyAnnounced(
+  payload: PlacementPayload,
+  now: number,
+): PlacementPayload {
+  return {
+    ...payload,
+    launches: payload.launches.filter(
+      (launch) => getPhase(launch, now) === "teaser",
+    ),
+  };
+}
+
 function compare(a: LaunchPayload, b: LaunchPayload, nextFirst = false) {
   if (nextFirst && a.launchAt !== b.launchAt) return a.launchAt - b.launchAt;
   if (a.priority !== b.priority) return b.priority - a.priority;

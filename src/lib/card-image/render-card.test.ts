@@ -143,13 +143,21 @@ describe("SSRF-safe image fetcher", () => {
 
 describe("GET /card/:key.png", () => {
   test("rejects unknown or invalid query parameters with 400 before touching DB", async () => {
-    expect(parseCardQuery(new URLSearchParams())).toEqual({ lang: null });
+    expect(parseCardQuery(new URLSearchParams())).toEqual({
+      lang: null,
+      onlyTeaser: false,
+    });
     expect(parseCardQuery(new URLSearchParams("lang=es"))).toEqual({
       lang: "es",
+      onlyTeaser: false,
     });
     expect(parseCardQuery(new URLSearchParams("lang=en"))).toEqual({
       lang: "en",
+      onlyTeaser: false,
     });
+    expect(parseCardQuery(new URLSearchParams("phase=teaser&lang=en"))).toEqual(
+      { lang: "en", onlyTeaser: true },
+    );
 
     let queried = false;
     const fakeDb = {
@@ -163,6 +171,8 @@ describe("GET /card/:key.png", () => {
       "foo=1",
       "lang=fr",
       "lang=es&lang=en",
+      "phase=live",
+      "phase=teaser&phase=teaser",
       "lang=es&cachebust=1",
     ]) {
       const res = await handleCardImageRequest({

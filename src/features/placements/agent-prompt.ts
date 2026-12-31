@@ -24,7 +24,7 @@ function webPrompt(origin: string, key: string, format: CardFormat) {
   const isFloating = format === "floating";
   return `# Tarea: integra la Launch Card de Crafter Station en esta web
 
-La Launch Card anuncia los próximos lanzamientos de Crafter Station en Product Hunt. Es un Web Component: el contenido, las fechas y el diseño se cambian desde su panel, así que el código se pega una sola vez.
+La Launch Card anuncia los próximos lanzamientos de Crafter Station en Product Hunt. Es un Web Component: los productos, las fechas y el diseño se actualizan solos, así que el código se pega una sola vez.
 
 Código exacto:
 
@@ -60,7 +60,7 @@ ${
 - Evita que el texto y los botones del hero salten cuando la card aparece.\n`
 }
 ## 5. Seguridad y rendimiento
-- Si hay CSP, agrega ${origin} solo a script-src, connect-src, img-src y font-src. No uses comodines, unsafe-inline ni unsafe-eval.
+- Si hay CSP, agrega ${origin} solo a script-src, connect-src, img-src y font-src. En img-src agrega también https://images.lumacdn.com y https://*.public.blob.vercel-storage.com, de donde vienen portadas y logos. No uses unsafe-inline, unsafe-eval ni otros comodines.
 - No agregues dependencias, cookies ni otros scripts.
 - No la pongas en páginas de pago, de inicio de sesión ni con datos privados.
 
@@ -96,6 +96,7 @@ ${readmeCode(origin, key, format)}
 - Usa la dirección tal cual: no descargues la imagen ni la subas al repositorio, porque dejaría de actualizarse.
 - Conserva el enlace y el texto alternativo. El ancho puede bajar si el README usa imágenes más pequeñas.
 - Si hay README en varios idiomas, agrega \`?lang=es\` o \`?lang=en\` al final de la dirección de la imagen.
+- Para mostrar solo productos que aún no se lanzan, agrega \`phase=teaser\` a las dos direcciones, la del enlace y la de la imagen. Hazlo solo si te lo pido.
 - No cambies nada más del README.
 
 ## Al terminar

@@ -4,6 +4,7 @@ import {
   type CardFormat,
   LOCALES,
   type Locale,
+  onlyAnnounced,
   type PlacementPayload,
   selectCards,
 } from "@launch-card/core";
@@ -69,11 +70,16 @@ const PNG_HEADERS: Record<string, string> = {
 
 export function parseCardQuery(
   searchParams: URLSearchParams,
-): { lang: Locale | null } | null {
+): { lang: Locale | null; onlyTeaser: boolean } | null {
   let lang: Locale | null = null;
   let seenLang = false;
+  let onlyTeaser = false;
 
   for (const [key, value] of searchParams.entries()) {
+    if (key === "phase" && value === "teaser" && !onlyTeaser) {
+      onlyTeaser = true;
+      continue;
+    }
     if (key !== "lang" || seenLang) {
       return null;
     }
@@ -84,7 +90,7 @@ export function parseCardQuery(
     seenLang = true;
   }
 
-  return { lang };
+  return { lang, onlyTeaser };
 }
 
 function resolveCardLocale(
@@ -288,7 +294,9 @@ export async function handleCardImageRequest(options: {
   let pngBytes: Uint8Array;
   try {
     pngBytes = await renderPlacementCardPng({
-      payload,
+      payload: parsedQuery.onlyTeaser
+        ? onlyAnnounced(payload, now.getTime())
+        : payload,
       siteOrigin,
       locale,
       now,
