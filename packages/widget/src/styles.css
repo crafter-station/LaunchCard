@@ -782,6 +782,14 @@
   :is(.lc-cover, .lc-dither) {
   height: 64%;
 }
+/* Covers carry their own text, so they fade out before reaching the logo and the name. */
+.lc-root[data-poster]:is([data-format="vertical"], [data-format="floating"])
+  .lc-cover {
+  mask-image: linear-gradient(#000 30%, transparent 58%);
+}
+.lc-root[data-poster][data-format="floating"] .lc-cover {
+  mask-image: linear-gradient(#000 16%, transparent 40%);
+}
 .lc-root[data-poster][data-format="floating"] .lc-date,
 .lc-root[data-poster][data-format="bar"] .lc-date {
   display: none;

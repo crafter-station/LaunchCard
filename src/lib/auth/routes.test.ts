@@ -8,6 +8,7 @@ test.each([
   "/api/v1/placements/key",
   "/go/key",
   "/card/key.png",
+  "/agents/key/web.md",
 ])("%s is public", (path) => {
   expect(isPublicPath(path)).toBe(true);
 });

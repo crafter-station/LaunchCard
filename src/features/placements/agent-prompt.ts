@@ -104,8 +104,12 @@ Revisa la vista previa en modo claro y oscuro, y dime qué archivo tocaste. GitH
 `;
 }
 
-export function agentPrompt(
-  target: "web" | "readme",
+export const EMBED_TARGETS = ["web", "readme"] as const;
+export type EmbedTarget = (typeof EMBED_TARGETS)[number];
+
+/** The full guide that a coding agent reads from its public address. */
+export function agentGuide(
+  target: EmbedTarget,
   origin: string,
   key: string,
   format: CardFormat,
@@ -113,4 +117,14 @@ export function agentPrompt(
   return target === "readme"
     ? readmePrompt(origin, key, format)
     : webPrompt(origin, key, format);
+}
+
+/** What the panel copies: short, and always leading to the current guide. */
+export function agentPrompt(target: EmbedTarget, origin: string, key: string) {
+  const place = target === "readme" ? "el README" : "esta web";
+  return `Integra la Launch Card de Crafter Station en ${place}. Lee estas instrucciones completas y síguelas:
+
+${origin}/agents/${key}/${target}.md
+
+Si no puedes abrir el enlace, dímelo y no cambies nada.`;
 }

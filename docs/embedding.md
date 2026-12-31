@@ -44,7 +44,12 @@ Sizes to plan for:
 | `bar` | full width | 60–135 px (up to 275 px on phones) |
 | `agenda` | 320–480 px | about 355 px with three launches |
 
-The panel also has a **Copiar prompt para tu agente** button that gives a coding agent these rules for the chosen format.
+### Let a coding agent do it
+
+The **AI** button in the panel copies a short prompt that points to these instructions, always up to date with the format of the card:
+
+- Website: `https://launchcard.crafter.run/agents/YOUR_PLACEMENT_KEY/web.md`
+- README: `https://launchcard.crafter.run/agents/YOUR_PLACEMENT_KEY/readme.md`
 
 ---
 

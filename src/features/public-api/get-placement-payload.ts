@@ -216,6 +216,17 @@ function resolveBrand(
   };
 }
 
+const LUMA_IMAGES = "https://images.lumacdn.com/";
+
+/** Luma originals weigh up to 4 MB. Its own resizer brings them down to card size. */
+export function smallerCover(url: string | null): string | null {
+  if (!url?.startsWith(LUMA_IMAGES)) return url;
+  const path = url.slice(LUMA_IMAGES.length);
+  return path.startsWith("cdn-cgi/")
+    ? url
+    : `${LUMA_IMAGES}cdn-cgi/image/format=auto,fit=scale-down,quality=80,width=1080/${path}`;
+}
+
 export async function getPlacementPayload(
   db: Database,
   key: string,
@@ -316,7 +327,7 @@ export async function getPlacementPayload(
         normalizedOrigin,
       ),
       coverUrl: sanitizePublicUrl(
-        absoluteMedia(item.cover_url, normalizedOrigin),
+        smallerCover(absoluteMedia(item.cover_url, normalizedOrigin)),
         normalizedOrigin,
       ),
       accentColor: sanitizeHexColor(item.accent_color),

@@ -155,12 +155,7 @@ export function PlacementEditor({
     style,
   ]);
 
-  const prompt = agentPrompt(
-    target,
-    origin,
-    draft.publicKey ?? "",
-    saved.style.format,
-  );
+  const prompt = agentPrompt(target, origin, draft.publicKey ?? "");
   const code = draft.publicKey
     ? target === "readme"
       ? readmeCode(origin, draft.publicKey, saved.style.format)
@@ -286,7 +281,7 @@ export function PlacementEditor({
                 </pre>
               </div>
               <p className="text-muted-foreground text-xs">
-                El prompt le explica a tu agente de código{" "}
+                El prompt lleva un enlace que le explica a tu agente de código{" "}
                 {target === "readme"
                   ? "dónde ponerla en el README y qué revisar."
                   : "dónde ponerla según el formato, cómo adaptarla a tu web y qué revisar."}

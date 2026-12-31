@@ -19,6 +19,7 @@ import {
   type CacheSetterOptions,
   getPlacementPayload,
   handlePlacementRequest,
+  smallerCover,
 } from "./get-placement-payload";
 
 const HOUR_MS = 3_600_000;
@@ -592,4 +593,16 @@ describe("getPlacementPayload & handlePlacementRequest", () => {
     });
     expect(sqliRes.status).toBe(404);
   });
+});
+
+test("only Luma originals go through the Luma resizer", () => {
+  const resized = smallerCover("https://images.lumacdn.com/uploads/a.png");
+  expect(resized).toBe(
+    "https://images.lumacdn.com/cdn-cgi/image/format=auto,fit=scale-down,quality=80,width=1080/uploads/a.png",
+  );
+  expect(smallerCover(resized)).toBe(resized);
+  expect(smallerCover("https://example.com/a.png")).toBe(
+    "https://example.com/a.png",
+  );
+  expect(smallerCover(null)).toBeNull();
 });

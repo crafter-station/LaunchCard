@@ -54,6 +54,7 @@ try {
     { path: "/api/v1/placements/invalid", status: 404 },
     { path: "/card/invalid.png", status: 404 },
     { path: "/go/invalid", status: 404 },
+    { path: "/agents/invalid/web.md", status: 404 },
     { path: "/probe/card.png", status: 200, type: "image/png" },
   ];
 
