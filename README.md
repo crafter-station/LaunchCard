@@ -11,8 +11,6 @@
 
 [![CI](https://github.com/crafter-station/LaunchCard/actions/workflows/ci.yml/badge.svg)](https://github.com/crafter-station/LaunchCard/actions/workflows/ci.yml)
 
-[Embedding guide](docs/embedding.md) · [Widget performance](docs/performance/widget.md) · [Server performance](docs/performance/server.md)
-
 ## Launching soon
 
 <a href="https://launchcard.crafter.run/go/02qpH1cEWZSkjtVz?phase=teaser"><img src="https://launchcard.crafter.run/card/02qpH1cEWZSkjtVz.png?phase=teaser&lang=en" width="360" alt="Next Crafter Station launch on Product Hunt" /></a>
