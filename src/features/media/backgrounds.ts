@@ -13,5 +13,7 @@ export const BACKGROUNDS = [
 
 export const backgroundUrl = (id: string) => `/backgrounds/${id}.webp`;
 
-const URLS = new Set(BACKGROUNDS.map(({ id }) => backgroundUrl(id)));
+export const BACKGROUND_IDS = BACKGROUNDS.map(({ id }) => id);
+
+const URLS = new Set<string>(BACKGROUND_IDS.map(backgroundUrl));
 export const isBackgroundUrl = (value: string) => URLS.has(value);

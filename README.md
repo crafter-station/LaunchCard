@@ -9,7 +9,9 @@
 
 **One snippet that announces every upcoming [Crafter Station](https://crafter.run) launch on Product Hunt.**
 
-[![CI](https://github.com/crafter-station/LaunchCard/actions/workflows/ci.yml/badge.svg)](https://github.com/crafter-station/LaunchCard/actions/workflows/ci.yml)
+[![CI](https://github.com/crafter-station/LaunchCard/actions/workflows/ci.yml/badge.svg)](https://github.com/crafter-station/LaunchCard/actions/workflows/ci.yml) [![Service status](https://img.shields.io/website?url=https%3A%2F%2Flaunchcard.crafter.run%2Fapi%2Fhealth&label=service)](https://launchcard.crafter.run/api/health) [![Last commit](https://img.shields.io/github/last-commit/crafter-station/LaunchCard)](https://github.com/crafter-station/LaunchCard/commits/main) [![Product Hunt](https://img.shields.io/badge/Product_Hunt-FF6154?logo=producthunt&logoColor=white)](https://www.producthunt.com)
+
+[![Bun](https://img.shields.io/badge/Bun-14151A?logo=bun&logoColor=white)](https://bun.sh) [![Astro](https://img.shields.io/badge/Astro-BC52EE?logo=astro&logoColor=white)](https://astro.build) [![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB)](https://react.dev) [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org) [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-0F172A?logo=tailwindcss&logoColor=06B6D4)](https://tailwindcss.com) [![Postgres](https://img.shields.io/badge/Postgres-4169E1?logo=postgresql&logoColor=white)](https://neon.com) [![Vercel](https://img.shields.io/badge/Vercel-000000?logo=vercel&logoColor=white)](https://vercel.com)
 
 ## Launching soon
 
@@ -74,6 +76,41 @@ The launch being announced, in each of the eleven themes.
     <td align="center" valign="top">
       <a href="https://launchcard.crafter.run/go/02qpH1cEWZSkjtVz?phase=teaser"><img src="https://launchcard.crafter.run/card/02qpH1cEWZSkjtVz.png?phase=teaser&lang=en&theme=andes" width="280" alt="Andes theme" /></a>
       <br /><sub><b>Andes</b></sub>
+    </td>
+  </tr>
+</table>
+
+## Covers
+
+The same launch over six of the ten suggested covers. Each product can also use its own image.
+
+<table align="center">
+  <tr>
+    <td align="center" valign="top">
+      <a href="https://launchcard.crafter.run/go/02qpH1cEWZSkjtVz?phase=teaser"><img src="https://launchcard.crafter.run/card/02qpH1cEWZSkjtVz.png?phase=teaser&lang=en&cover=fox" width="280" alt="Fox cover" /></a>
+      <br /><sub><b>Fox</b></sub>
+    </td>
+    <td align="center" valign="top">
+      <a href="https://launchcard.crafter.run/go/02qpH1cEWZSkjtVz?phase=teaser"><img src="https://launchcard.crafter.run/card/02qpH1cEWZSkjtVz.png?phase=teaser&lang=en&cover=cat-sunset" width="280" alt="Sunset cover" /></a>
+      <br /><sub><b>Sunset</b></sub>
+    </td>
+    <td align="center" valign="top">
+      <a href="https://launchcard.crafter.run/go/02qpH1cEWZSkjtVz?phase=teaser"><img src="https://launchcard.crafter.run/card/02qpH1cEWZSkjtVz.png?phase=teaser&lang=en&cover=motion" width="280" alt="Motion cover" /></a>
+      <br /><sub><b>Motion</b></sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top">
+      <a href="https://launchcard.crafter.run/go/02qpH1cEWZSkjtVz?phase=teaser"><img src="https://launchcard.crafter.run/card/02qpH1cEWZSkjtVz.png?phase=teaser&lang=en&cover=forest" width="280" alt="Forest cover" /></a>
+      <br /><sub><b>Forest</b></sub>
+    </td>
+    <td align="center" valign="top">
+      <a href="https://launchcard.crafter.run/go/02qpH1cEWZSkjtVz?phase=teaser"><img src="https://launchcard.crafter.run/card/02qpH1cEWZSkjtVz.png?phase=teaser&lang=en&cover=cat-flowers" width="280" alt="Flowers cover" /></a>
+      <br /><sub><b>Flowers</b></sub>
+    </td>
+    <td align="center" valign="top">
+      <a href="https://launchcard.crafter.run/go/02qpH1cEWZSkjtVz?phase=teaser"><img src="https://launchcard.crafter.run/card/02qpH1cEWZSkjtVz.png?phase=teaser&lang=en&cover=dunes" width="280" alt="Dunes cover" /></a>
+      <br /><sub><b>Dunes</b></sub>
     </td>
   </tr>
 </table>

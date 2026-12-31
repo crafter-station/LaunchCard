@@ -14,6 +14,7 @@ import { MARBLE_IMAGE } from "@launch-card/widget/art";
 import { createElement } from "react";
 import { type ImageSource, render } from "takumi-js";
 import { z } from "zod";
+import { BACKGROUND_IDS, backgroundUrl } from "@/features/media/backgrounds";
 import { readImage } from "@/features/media/media";
 import { MEDIA_PATH } from "@/features/media/media-path";
 import {
@@ -75,6 +76,7 @@ const cardQuery = z.strictObject({
   lang: z.enum(LOCALES).optional(),
   phase: z.literal("teaser").optional(),
   theme: z.enum(CARD_THEMES).optional(),
+  cover: z.enum(BACKGROUND_IDS).optional(),
 });
 
 export function parseCardQuery(searchParams: URLSearchParams) {
@@ -95,6 +97,18 @@ function withTheme(payload: PlacementPayload, theme: CardTheme) {
       format: "vertical" as const,
       showCover: false,
     },
+  };
+}
+
+/** Shows one of the suggested covers, whatever the product has. */
+function withCover(
+  payload: PlacementPayload,
+  coverUrl: string,
+): PlacementPayload {
+  return {
+    ...payload,
+    style: { ...payload.style, format: "vertical", showCover: true },
+    launches: payload.launches.map((launch) => ({ ...launch, coverUrl })),
   };
 }
 
@@ -300,6 +314,10 @@ export async function handleCardImageRequest(options: {
   try {
     if (parsedQuery.phase) payload = announcedFirst(payload, now.getTime());
     if (parsedQuery.theme) payload = withTheme(payload, parsedQuery.theme);
+    if (parsedQuery.cover) {
+      const path = backgroundUrl(parsedQuery.cover);
+      payload = withCover(payload, new URL(path, siteOrigin).href);
+    }
     pngBytes = await renderPlacementCardPng({
       payload,
       siteOrigin,

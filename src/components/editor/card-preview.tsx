@@ -16,6 +16,20 @@ import { previewMoment } from "./preview-moment";
 export const isWideFormat = (format: string) =>
   ["horizontal", "bar"].includes(format);
 
+const IMAGE_WAIT_MS = 1500;
+
+/** Resolves once every image can be painted at once, or when they take too long. */
+function imagesReady(root: HTMLElement) {
+  const images = [...root.querySelectorAll("img")].map((image) => {
+    image.loading = "eager";
+    return image.decode().catch(() => {});
+  });
+  return Promise.race([
+    Promise.all(images),
+    new Promise((resolve) => setTimeout(resolve, IMAGE_WAIT_MS)),
+  ]);
+}
+
 export function CardPreview({
   payload,
   phase,
@@ -26,6 +40,7 @@ export function CardPreview({
   locale: Locale;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
+  const shownRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -65,7 +80,6 @@ export function CardPreview({
           });
     if (!rendered) return;
 
-    host.dataset.format = format;
     if (format === "floating") {
       // On a real site it is fixed to a corner, which would crop it in this box.
       Object.assign(rendered.root.style, {
@@ -73,7 +87,16 @@ export function CardPreview({
         margin: "0 auto",
       });
     }
-    shadow.append(rendered.root);
+    const show = () => {
+      if (signal.aborted) return;
+      host.dataset.format = format;
+      shownRef.current?.remove();
+      shownRef.current = rendered.root;
+      shadow.append(rendered.root);
+    };
+    // The previous card stays until the new one is complete, so changes never flash.
+    if (shownRef.current) void imagesReady(rendered.root).then(show);
+    else show();
     shadow.addEventListener("click", (event) => event.preventDefault(), {
       signal,
     });
@@ -92,7 +115,6 @@ export function CardPreview({
     return () => {
       controller.abort();
       clearInterval(timer);
-      rendered.root.remove();
     };
   }, [payload, phase, locale]);
 

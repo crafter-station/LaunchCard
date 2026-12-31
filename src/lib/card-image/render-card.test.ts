@@ -148,6 +148,10 @@ describe("GET /card/:key.png", () => {
       parseCardQuery(new URLSearchParams("phase=teaser&lang=en&theme=holo")),
     ).toEqual({ lang: "en", phase: "teaser", theme: "holo" });
 
+    expect(parseCardQuery(new URLSearchParams("cover=fox"))).toEqual({
+      cover: "fox",
+    });
+
     let queried = false;
     const fakeDb = {
       select: () => {
@@ -162,6 +166,8 @@ describe("GET /card/:key.png", () => {
       "lang=es&lang=en",
       "phase=live",
       "theme=neon",
+      "cover=other",
+      "cover=https://evil.test/a.png",
       "theme=holo&theme=pixel",
       "phase=teaser&phase=teaser",
       "lang=es&cachebust=1",
