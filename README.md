@@ -1,13 +1,14 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="public/brand/icon-dark.svg" />
-  <img src="public/brand/icon-light.svg" width="56" alt="Crafter Station" />
-</picture>
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/brand/icon-dark.svg" />
+    <img src="public/brand/icon-light.svg" alt="Logo" width="60" align="center" />
+  </picture>
+  &nbsp;&nbsp;Launch Card
+</h1>
 
-# Launch Card
-
-**One snippet that announces every upcoming [Crafter Station](https://crafter.run) launch on Product Hunt.**
+**One snippet that announces every upcoming [Crafter Station](https://crafter.run) launch on Product Hunt.**<br>
 
 [![CI](https://github.com/crafter-station/LaunchCard/actions/workflows/ci.yml/badge.svg)](https://github.com/crafter-station/LaunchCard/actions/workflows/ci.yml) [![Service status](https://img.shields.io/website?url=https%3A%2F%2Flaunchcard.crafter.run%2Fapi%2Fhealth&label=service)](https://launchcard.crafter.run/api/health) [![Last commit](https://img.shields.io/github/last-commit/crafter-station/LaunchCard)](https://github.com/crafter-station/LaunchCard/commits/main) [![Product Hunt](https://img.shields.io/badge/Product_Hunt-FF6154?logo=producthunt&logoColor=white)](https://www.producthunt.com)
 
